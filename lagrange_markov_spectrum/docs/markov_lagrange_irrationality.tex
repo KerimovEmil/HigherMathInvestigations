@@ -1,0 +1,655 @@
+\documentclass[a4paper]{article}
+
+\input{preamble}
+
+\title{\textbf{How Irrational Is a Number?}\\[4pt]\large The Golden Ratio, Markov Numbers, the Lagrange Spectrum, and Canonical Representatives}
+\author{Emil Kerimov}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every irrational number can be approximated arbitrarily closely by rational numbers, yet some irrationals resist rational approximation far more stubbornly than others. This note develops a quantitative measure of irrationality---the \emph{Lagrange number} $L(\alpha)$---and shows how simple continued fractions turn rational approximability into a transparent formula. We prove Hurwitz's theorem establishing that the golden ratio $\varphi = \frac{1+\sqrt{5}}{2}$ is the ``most irrational'' real number ($L(\varphi) = \sqrt{5}$), followed by the silver ratio $1+\sqrt{2}$ ($L = 2\sqrt{2}$). We then introduce Markov's Diophantine equation $x^2 + y^2 + z^2 = 3xyz$ from first principles, deriving the Vieta jumping involution $(x,y,z) \mapsto (x,y,3xy-z)$ and proving that every positive integer solution lives on a single binary spanning tree rooted at $(1,1,1)$. Finally, we unveil Markov's remarkable discovery: the entire spectrum of irrationality below $3$ is discrete and given precisely by $L_m = \sqrt{9 - 4/m^2}$ as $m$ ranges over the Markov numbers. Using the $\mathrm{SL}_2(\Z)$ trace identity, we demystify why this formula appears and construct explicit quadratic irrational and continued-fraction representatives for each tier of irrationality.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ====================================================================
+\section{Measuring Irrationality: How Irrational Is a Number?}\label{ml:sec:measuring}
+% ====================================================================
+
+At first glance, ``irrational'' sounds like a binary property: either a real number can be written as a fraction $p/q$, or it cannot. In Diophantine approximation, however, irrational numbers sit on a rich spectrum. Some irrationals, such as $\pi$, admit astonishingly accurate rational approximations with small denominators:
+\[
+  \left|\pi - \frac{355}{113}\right| \approx 2.67 \times 10^{-7} \approx \frac{1}{293.6 \cdot 113^2}.
+\]
+Others, such as the golden ratio $\varphi = \frac{1+\sqrt{5}}{2}$, stay stubbornly far away from every fraction $p/q$ relative to the size of $q^2$. A number that is \emph{harder to approximate by rationals} is, in a precise quantitative sense, \emph{more irrational}.
+
+\subsection{Dirichlet's Baseline and the Lagrange Number}
+
+To compare irrational numbers fairly, we must benchmark the approximation error $|\alpha - p/q|$ against the size of the denominator $q$. The natural scale is $1/q^2$, established by Dirichlet's classical pigeonhole argument.
+
+\begin{mytheorem}{Dirichlet's Approximation Theorem}{ml_dirichlet}
+  For every irrational number $\alpha \in \R \setminus \mathbb{Q}$, there exist infinitely many reduced fractions $p/q$ ($q \ge 1$) such that
+  \[
+    \left|\alpha - \frac{p}{q}\right| < \frac{1}{q^2}.
+  \]
+\end{mytheorem}
+
+\begin{proof}
+  For any integer $Q \ge 1$, consider the $Q+1$ fractional parts $\{k\alpha\} \in [0, 1)$ for $k = 0, 1, \dots, Q$. Partitioning $[0, 1)$ into $Q$ subintervals of length $1/Q$, the pigeonhole principle yields integers $0 \le r < s \le Q$ with $|\{s\alpha\} - \{r\alpha\}| < 1/Q$. Setting $q = s - r \in \{1, \dots, Q\}$ and $p = \lfloor s\alpha \rfloor - \lfloor r\alpha \rfloor$ gives $|q\alpha - p| < 1/Q \le 1/q$, hence $|\alpha - p/q| < 1/q^2$. Because $\alpha$ is irrational, $|q\alpha - p| > 0$, so choosing $Q > 1/|q\alpha - p|$ produces a new solution with strictly larger denominator; repeating yields infinitely many solutions.
+\end{proof}
+
+Dirichlet's theorem guarantees that the constant $c = 1$ in $|\alpha - p/q| < \frac{1}{cq^2}$ works for \emph{every} irrational number. To measure how irrational a specific $\alpha$ is, we ask: \emph{how large can we push the constant $c$ and still find infinitely many rational approximations $p/q$?}
+
+\begin{mydefinition}{Lagrange Number (Approximation Constant)}{ml_lagrange_num}
+  For an irrational number $\alpha \in \R \setminus \mathbb{Q}$, its \textbf{Lagrange number} $L(\alpha) \in [1, \infty]$ is defined by
+  \begin{align*}
+    L(\alpha)
+    &= \sup \left\{ c > 0 : \left|\alpha - \frac{p}{q}\right| < \frac{1}{c q^2}
+      \text{ has infinitely many solutions } \frac{p}{q} \in \mathbb{Q} \right\} \\
+    &= \limsup_{\substack{p/q \in \mathbb{Q} \\ q \to \infty}} \frac{1}{q |q\alpha - p|}.
+  \end{align*}
+\end{mydefinition}
+
+\begin{remark}[Direction of the Scale]
+  Pay careful attention to the direction of $L(\alpha)$:
+  \begin{itemize}
+    \item \textbf{Smaller $L(\alpha)$} means a \emph{weaker} upper bound $\frac{1}{L(\alpha)q^2}$---fractions cannot get as close to $\alpha$. Thus \textbf{smaller $L(\alpha)$ means more irrational} (harder to approximate).
+    \item \textbf{Larger $L(\alpha)$} means fractions can crowd much closer to $\alpha$. If $L(\alpha) = \infty$ (as happens for $e$, Liouville numbers, and Lebesgue-almost every real number), $\alpha$ admits arbitrarily sharp $1/(cq^2)$ approximations.
+  \end{itemize}
+\end{remark}
+
+\subsection{Perron's Continued-Fraction Formula}
+
+Simple continued fractions give an exact closed-form expression for $L(\alpha)$. Write
+\[
+  \alpha = [a_0; a_1, a_2, a_3, \dots]
+\]
+with convergents $p_n/q_n = [a_0; a_1, \dots, a_n]$ and $(n+1)^{\text{th}}$ complete quotient $\alpha_{n+1} = [a_{n+1}; a_{n+2}, \dots]$.
+
+\begin{mylemma}{Exact Convergent Error and Reversed Denominator Ratio}{ml_perron_lemma}
+  For every $n \ge 1$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $\dfrac{q_{n-1}}{q_n} = [0; a_n, a_{n-1}, \dots, a_1]$,
+    \item $\displaystyle \left|\alpha - \frac{p_n}{q_n}\right| = \frac{1}{q_n^2 \left(\alpha_{n+1} + \dfrac{q_{n-1}}{q_n}\right)}$.
+  \end{enumerate}
+\end{mylemma}
+
+\begin{proof}
+  For (i), recall the denominator recurrence $q_n = a_n q_{n-1} + q_{n-2}$ with $q_0 = 1$, $q_{-1} = 0$. Dividing by $q_{n-1}$ gives
+  \[
+    \frac{q_n}{q_{n-1}} = a_n + \frac{q_{n-2}}{q_{n-1}} = a_n + \cfrac{1}{q_{n-1}/q_{n-2}}.
+  \]
+  Iterating down to $q_1/q_0 = a_1$ yields $q_n/q_{n-1} = [a_n; a_{n-1}, \dots, a_1]$, and taking reciprocals gives $q_{n-1}/q_n = [0; a_n, a_{n-1}, \dots, a_1]$.
+
+  For (ii), using $\alpha = \frac{\alpha_{n+1} p_n + p_{n-1}}{\alpha_{n+1} q_n + q_{n-1}}$ and the determinant identity $p_{n-1} q_n - p_n q_{n-1} = (-1)^n$, we obtain
+  \[
+    \left|\alpha - \frac{p_n}{q_n}\right|
+    = \left|\frac{p_{n-1} q_n - p_n q_{n-1}}{q_n(\alpha_{n+1} q_n + q_{n-1})}\right|
+    = \frac{1}{q_n^2 \left(\alpha_{n+1} + \frac{q_{n-1}}{q_n}\right)}. \qedhere
+  \]
+\end{proof}
+
+By Legendre's Approximation Theorem, any rational $p/q$ satisfying $|\alpha - p/q| < \frac{1}{2q^2}$ \emph{must} be a convergent $p_n/q_n$ of $\alpha$. Since we will prove in Section~\ref{ml:sec:golden} that $L(\alpha) \ge \sqrt{5} > 2$ for every irrational $\alpha$, only convergents can contribute to the $\limsup$ defining $L(\alpha)$. Combining this with Lemma~\ref{lem:ml_perron_lemma} immediately gives Perron's formula.
+
+\begin{mytheorem}{Perron's Formula for the Lagrange Number}{ml_perron}
+  For every irrational number $\alpha = [a_0; a_1, a_2, \dots]$,
+  \begin{equation}\label{ml:eq:perron}
+    L(\alpha) = \limsup_{n \to \infty} \Big( [a_{n+1}; a_{n+2}, a_{n+3}, \dots] + [0; a_n, a_{n-1}, \dots, a_1] \Big).
+  \end{equation}
+\end{mytheorem}
+
+Equation~\eqref{ml:eq:perron} is a window into the soul of Diophantine approximation. At each position $n$, we split the continued fraction into its \emph{forward tail} $[a_{n+1}; a_{n+2}, \dots]$ and its \emph{reversed prefix} $[0; a_n, a_{n-1}, \dots, a_1]$, add them together, and take the $\limsup$. In particular:
+\begin{itemize}
+  \item Since $[a_{n+1}; a_{n+2}, \dots] > a_{n+1}$, any unbounded sequence of partial quotients immediately forces $L(\alpha) = \infty$.
+  \item To make $L(\alpha)$ as \emph{small} as possible, we must keep every partial quotient $a_k$ as small as possible.
+\end{itemize}
+
+\subsection{Equivalence of Irrationals}
+
+Because $L(\alpha)$ is a $\limsup$ as $n \to \infty$, changing finitely many initial partial quotients $a_0, a_1, \dots, a_N$ has no effect on $L(\alpha)$. This matches a classical algebraic equivalence relation.
+
+\begin{mydefinition}{$\mathrm{GL}_2(\Z)$-Equivalence}{ml_equiv}
+  Two irrational numbers $\alpha, \beta \in \R \setminus \mathbb{Q}$ are called \textbf{equivalent}, written $\alpha \sim \beta$, if there exist integers $a, b, c, d \in \Z$ with $ad - bc = \pm 1$ such that
+  \[
+    \beta = \frac{a\alpha + b}{c\alpha + d}.
+  \]
+\end{mydefinition}
+
+By Serret's theorem, $\alpha \sim \beta$ if and only if their continued fraction expansions have the \emph{same infinite tail}: $\alpha = [a_0; \dots, a_r, c_1, c_2, \dots]$ and $\beta = [b_0; \dots, b_s, c_1, c_2, \dots]$. Because the reversed prefix $[0; a_n, \dots, a_1]$ forgets its earliest terms exponentially fast as $n \to \infty$, we obtain:
+\[
+  \alpha \sim \beta \implies L(\alpha) = L(\beta).
+\]
+Thus $L(\alpha)$ is really an invariant of the equivalence class of $\alpha$, allowing us to represent an entire class by a single clean canonical number (such as a purely periodic continued fraction).
+
+% ====================================================================
+\section{Why the Golden Ratio Is the Most Irrational Number}\label{ml:sec:golden}
+% ====================================================================
+
+To minimize the Perron sum~\eqref{ml:eq:perron}, the obvious candidate is the number whose partial quotients are all equal to the smallest possible positive integer, $1$:
+\[
+  \varphi = \frac{1+\sqrt{5}}{2} = [1; 1, 1, 1, \dots] = [1; \overline{1}].
+\]
+For $\varphi$, every forward tail is $[1; \overline{1}] = \varphi$ and the reversed prefixes $[0; 1, 1, \dots, 1] = F_n/F_{n+1}$ converge to $[0; \overline{1}] = 1/\varphi = \varphi - 1$. Therefore,
+\[
+  L(\varphi) = \varphi + \frac{1}{\varphi} = \frac{1+\sqrt{5}}{2} + \frac{\sqrt{5}-1}{2} = \sqrt{5} \approx 2.23607.
+\]
+Hurwitz proved in 1891 that no irrational number can beat this lower bound.
+
+\begin{mytheorem}{Hurwitz's Theorem}{ml_hurwitz}
+  For every irrational number $\alpha \in \R \setminus \mathbb{Q}$, there exist infinitely many reduced fractions $p/q$ such that
+  \[
+    \left|\alpha - \frac{p}{q}\right| < \frac{1}{\sqrt{5}\, q^2}.
+  \]
+  Equivalently, $L(\alpha) \ge \sqrt{5}$ for all irrational $\alpha$. Moreover, the constant $\sqrt{5}$ is sharp: for any $c > \sqrt{5}$, the inequality $|\varphi - p/q| < \frac{1}{cq^2}$ has only finitely many solutions.
+\end{mytheorem}
+
+\begin{proof}
+  We prove the stronger statement that among any \emph{three consecutive convergents} $p_{n-1}/q_{n-1}$, $p_n/q_n$, $p_{n+1}/q_{n+1}$ ($n \ge 1$), at least one satisfies $|\alpha - p_k/q_k| < \frac{1}{\sqrt{5}\, q_k^2}$.
+
+  Write $\lambda_k = \alpha_{k+1} + \frac{q_{k-1}}{q_k}$ so that $|\alpha - p_k/q_k| = \frac{1}{\lambda_k q_k^2}$ by Lemma~\ref{lem:ml_perron_lemma}. Assume for contradiction that
+  \[
+    \lambda_{n-1} \le \sqrt{5}, \qquad \lambda_n \le \sqrt{5}, \qquad \lambda_{n+1} \le \sqrt{5}.
+  \]
+  Set $r = \frac{q_{n-1}}{q_n} \in (0, 1)$ and $s = \frac{q_n}{q_{n+1}} \in (0, 1)$. Notice that
+  \[
+    \alpha_n = a_n + \frac{1}{\alpha_{n+1}}, \qquad \frac{q_{n-2}}{q_{n-1}} = \frac{q_n - a_n q_{n-1}}{q_{n-1}} = \frac{1}{r} - a_n.
+  \]
+  Adding these two identities cancels $a_n$ completely! We obtain
+  \[
+    \lambda_{n-1} = \alpha_n + \frac{q_{n-2}}{q_{n-1}} = \frac{1}{\alpha_{n+1}} + \frac{1}{r}.
+  \]
+  On the other hand, $\lambda_n = \alpha_{n+1} + r$, so $\alpha_{n+1} = \lambda_n - r \le \sqrt{5} - r$. Substituting into $\lambda_{n-1} \le \sqrt{5}$ gives
+  \[
+    \frac{1}{\sqrt{5} - r} + \frac{1}{r} \le \sqrt{5}.
+  \]
+  Since $0 < r < 1 < \sqrt{5}$, clearing denominators yields
+  \[
+    \sqrt{5} \le \sqrt{5}\, r(\sqrt{5} - r)
+    \iff 1 \le \sqrt{5}\, r - r^2
+    \iff \left(r - \frac{\sqrt{5}}{2}\right)^2 \le \frac{1}{4}.
+  \]
+  Taking square roots (with $r < 1 < \frac{\sqrt{5}}{2}$) forces
+  \begin{equation}\label{ml:eq:r_bound}
+    r \ge \frac{\sqrt{5} - 1}{2}.
+  \end{equation}
+  Applying the exact same argument to the pair $(\lambda_n, \lambda_{n+1})$ yields
+  \begin{equation}\label{ml:eq:s_bound}
+    s \ge \frac{\sqrt{5} - 1}{2}.
+  \end{equation}
+  However, $q_{n+1} = a_{n+1} q_n + q_{n-1} \ge q_n + q_{n-1}$, so dividing by $q_n$ gives
+  \[
+    \frac{1}{s} = \frac{q_{n+1}}{q_n} = a_{n+1} + r \ge 1 + r \ge 1 + \frac{\sqrt{5} - 1}{2} = \frac{\sqrt{5} + 1}{2},
+  \]
+  and therefore $s \le \frac{2}{\sqrt{5}+1} = \frac{\sqrt{5}-1}{2}$. Combined with~\eqref{ml:eq:s_bound}, this forces equality $s = \frac{\sqrt{5}-1}{2}$, which is impossible because $s = q_n/q_{n+1}$ is rational while $\frac{\sqrt{5}-1}{2}$ is irrational.
+
+  Thus at least one of every three consecutive convergents satisfies $|\alpha - p_k/q_k| < \frac{1}{\sqrt{5}\, q_k^2}$, giving infinitely many solutions. Sharpness follows immediately from $L(\varphi) = \sqrt{5}$.
+\end{proof}
+
+\subsection{Beyond the Golden Ratio: The Silver Ratio and a Surprise}
+
+What happens if we exclude $\varphi$ and all numbers equivalent to it? If $\alpha \not\sim \varphi$, then its continued fraction cannot end in an infinite string of $1$s; hence $a_k \ge 2$ for infinitely many $k$.
+
+What is the smallest possible Lagrange number among all $\alpha \not\sim \varphi$? If we replace all $1$s by $2$s, we get the \textbf{silver ratio}:
+\[
+  \delta_S = 1 + \sqrt{2} = [2; \overline{2}] \sim \sqrt{2} = [1; \overline{2}].
+\]
+By Perron's formula,
+\[
+  L(\delta_S) = [2; \overline{2}] + [0; \overline{2}] = (1 + \sqrt{2}) + (\sqrt{2} - 1) = 2\sqrt{2} = \sqrt{8} \approx 2.82843.
+\]
+Indeed, Hurwitz's theorem refines to a second tier: \emph{every irrational $\alpha \not\sim \varphi$ satisfies $L(\alpha) \ge \sqrt{8}$}, with equality if and only if $\alpha \sim 1 + \sqrt{2}$.
+
+\paragraph{The natural guess---and why it fails.}
+Having seen $[\overline{1}]$ give $\sqrt{5}$ and $[\overline{2}]$ give $\sqrt{8}$, one might guess that the \emph{third} most irrational number is the bronze ratio $[\overline{3}] = \frac{3+\sqrt{13}}{2}$, which has $L([\overline{3}]) = \sqrt{13} \approx 3.60555$.
+
+That guess is completely wrong! Instead of introducing $3$s, we can \emph{mix $1$s and $2$s}. Consider
+\[
+  \alpha_5 = [\overline{2, 2, 1, 1}] = \frac{9 + \sqrt{221}}{10}.
+\]
+Because the period has length $4$, there are four cyclic shifts in Perron's formula~\eqref{ml:eq:perron}. The two largest sums occur right before a $2$:
+\begin{align*}
+  [\overline{2,2,1,1}] + [0;\overline{1,1,2,2}] &= \frac{9+\sqrt{221}}{10} + \frac{\sqrt{221}-9}{10} = \frac{\sqrt{221}}{5} \approx 2.97321, \\
+  [\overline{2,1,1,2}] + [0;\overline{2,1,1,2}] &= \frac{11+\sqrt{221}}{10} + \frac{\sqrt{221}-11}{10} = \frac{\sqrt{221}}{5} \approx 2.97321,
+\end{align*}
+while the two shifts starting with $1$ give $\approx 2.123$ and $\approx 2.108$. Thus
+\[
+  L(\alpha_5) = \frac{\sqrt{221}}{5} = \sqrt{9 - \frac{4}{25}} \approx 2.97321 < 3 < \sqrt{13}!
+\]
+Look at the three numbers we have just found:
+\[
+  \sqrt{5} = \sqrt{9 - \frac{4}{1^2}}, \qquad
+  \sqrt{8} = \sqrt{9 - \frac{4}{2^2}}, \qquad
+  \frac{\sqrt{221}}{5} = \sqrt{9 - \frac{4}{5^2}}.
+\]
+Where on earth do the integers $1, 2, 5, \dots$ in $\sqrt{9 - 4/m^2}$ come from? They are the \textbf{Markov numbers}.
+
+% ====================================================================
+\section{Markov's Equation and the Markov Spanning Tree}\label{ml:sec:markov}
+% ====================================================================
+
+We now step briefly away from continued fractions into a deceptively simple Diophantine equation discovered by Andrey Markov in 1879.
+
+\begin{mydefinition}{Markov's Equation and Markov Triples}{ml_markov_eq}
+  \textbf{Markov's equation} is the cubic Diophantine equation
+  \begin{equation}\label{ml:eq:markov}
+    x^2 + y^2 + z^2 = 3xyz
+  \end{equation}
+  in positive integers $x, y, z \in \Z_{>0}$. An unordered (or ordered $x \le y \le z$) solution $(x, y, z)$ is called a \textbf{Markov triple}.
+\end{mydefinition}
+
+\subsection{The Seed Solution and Vieta Jumping}
+
+At first sight, solving a nonlinear three-variable equation in positive integers looks hard. Yet one solution jumps off the page immediately:
+\[
+  (x, y, z) = (1, 1, 1), \qquad \text{since } 1^2 + 1^2 + 1^2 = 3 = 3 \cdot 1 \cdot 1 \cdot 1.
+\]
+How do we generate \emph{more} solutions from a known solution $(x, y, z)$? The key insight is to freeze two variables---say $x$ and $y$---and view~\eqref{ml:eq:markov} as a \textbf{quadratic equation} in the third variable $z$:
+\begin{equation}\label{ml:eq:vieta_quad}
+  z^2 - (3xy)z + (x^2 + y^2) = 0.
+\end{equation}
+Because this quadratic is monic with integer coefficients and we already know one root $z$, Vieta's formulas tell us the sum and product of its two roots $z$ and $z'$:
+\[
+  z + z' = 3xy, \qquad z \cdot z' = x^2 + y^2.
+\]
+Solving for the second root $z'$ gives two remarkable facts at once:
+\begin{enumerate}[label=(\roman*)]
+  \item $z' = 3xy - z$ is automatically an \textbf{integer}.
+  \item $z' = \dfrac{x^2 + y^2}{z} > 0$ is automatically \textbf{strictly positive} (since $x, y, z > 0$).
+\end{enumerate}
+Therefore, if $(x, y, z)$ solves Markov's equation, then $(x, y, 3xy - z)$ is \emph{also} a positive integer solution! This technique is known as \textbf{Vieta jumping} (or \emph{Markov mutation}).
+
+Notice also that the move is an \emph{involution}: applying it twice to the same coordinate returns $3xy - (3xy - z) = z$, putting us right back where we started. By symmetry of $x^2 + y^2 + z^2 = 3xyz$, we can mutate any of the three entries:
+\[
+  (x, y, z) \longmapsto
+  \begin{cases}
+    (3yz - x,\; y,\; z), \\
+    (x,\; 3xz - y,\; z), \\
+    (x,\; y,\; 3xy - z).
+  \end{cases}
+\]
+
+\subsection{Growing the Spanning Tree Step by Step}
+
+Let us start from the seed $(1, 1, 1)$ and follow every possible Vieta jump, writing each triple in non-decreasing order $x \le y \le z$:
+
+\begin{enumerate}
+  \item \textbf{From $(1, 1, 1)$:} Replacing any $1$ gives $3(1)(1) - 1 = 2$. All three moves produce the same triple:
+  \[
+    (1, 1, 1) \longrightarrow (1, 1, 2).
+  \]
+  \item \textbf{From $(1, 1, 2)$:}
+  \begin{itemize}
+    \item Replacing $2$ gives $3(1)(1) - 2 = 1$, returning to $(1, 1, 1)$.
+    \item Replacing either $1$ gives $3(1)(2) - 1 = 5$, producing $(1, 2, 5)$.
+  \end{itemize}
+  \item \textbf{From $(1, 2, 5)$:} Now all three entries are distinct, so the three moves do three different things!
+  \begin{itemize}
+    \item Replacing the largest entry $5$ gives $3(1)(2) - 5 = 1 \implies (1, 1, 2)$ (\emph{goes back to the parent}).
+    \item Replacing $2$ gives $3(1)(5) - 2 = 13 \implies (1, 5, 13)$ (\emph{left child}).
+    \item Replacing $1$ gives $3(2)(5) - 1 = 29 \implies (2, 5, 29)$ (\emph{right child}).
+  \end{itemize}
+  \item \textbf{From $(1, 5, 13)$:}
+  \begin{itemize}
+    \item Replacing $13$ returns to $(1, 2, 5)$.
+    \item Replacing $5$ gives $3(1)(13) - 5 = 34 \implies (1, 13, 34)$.
+    \item Replacing $1$ gives $3(5)(13) - 1 = 194 \implies (5, 13, 194)$.
+  \end{itemize}
+  \item \textbf{From $(2, 5, 29)$:}
+  \begin{itemize}
+    \item Replacing $29$ returns to $(1, 2, 5)$.
+    \item Replacing $5$ gives $3(2)(29) - 5 = 169 \implies (2, 29, 169)$.
+    \item Replacing $2$ gives $3(5)(29) - 2 = 433 \implies (5, 29, 433)$.
+  \end{itemize}
+\end{enumerate}
+
+A striking pattern emerges: from $(1, 2, 5)$ onward, \emph{mutating the largest entry always shrinks the triple back to its unique parent, while mutating either of the two smaller entries always grows two brand-new children!} Does this tree really capture \textbf{every} positive integer solution to Markov's equation, with no isolated islands or cycles? Yes---and the proof is remarkably elementary.
+
+\begin{mytheorem}{Structure of the Markov Spanning Tree}{ml_markov_tree}
+  Every positive integer solution $(x, y, z)$ to $x^2 + y^2 + z^2 = 3xyz$ can be reached from $(1, 1, 1)$ by a unique sequence of Vieta jumps. In particular:
+  \begin{enumerate}[label=(\roman*)]
+    \item The only solutions with a repeated entry (called \textbf{singular triples}) are $(1, 1, 1)$ and $(1, 1, 2)$.
+    \item For every non-singular solution $x < y < z$, mutating the largest entry $z$ gives a strictly smaller triple with $z' < y < z$, whereas mutating $x$ or $y$ gives strictly larger triples with $x' > z$ and $y' > z$.
+  \end{enumerate}
+\end{mytheorem}
+
+\begin{proof}
+  Write the triple in non-decreasing order $1 \le x \le y \le z$.
+
+  \emph{Step 1: Singular triples.}
+  \begin{itemize}
+    \item If $x = y = z$, then $3z^2 = 3z^3$, so $z = 1$, giving $(1, 1, 1)$.
+    \item If $x < y = z$, then $x^2 + 2z^2 = 3xz^2$, so $z^2 \mid x^2$, hence $z \mid x$, impossible since $0 < x < z$.
+    \item If $x = y < z$, then $2x^2 + z^2 = 3x^2 z$, so $x^2 \mid z^2$, hence $z = kx$ for an integer $k > 1$. Substituting gives $2 + k^2 = 3kx$, so $k \mid 2$. Thus $k = 2$, which forces $6 = 6x \implies x = 1$ and $z = 2$, giving $(1, 1, 2)$.
+  \end{itemize}
+
+  \emph{Step 2: Unique descent for non-singular triples ($x < y < z$).}
+  Consider the upward-opening parabola
+  \[
+    f(t) = t^2 - (3xy)t + (x^2 + y^2),
+  \]
+  whose two roots are $z'$ and $z$. Evaluating $f$ at $t = y$ gives
+  \[
+    f(y) = y^2 - 3xy^2 + x^2 + y^2 = x^2 - (3x - 2)y^2.
+  \]
+  If $x = 1$, then $y \ge 2$ and $f(y) = 1 - y^2 < 0$. If $x \ge 2$, then $3x - 2 \ge 4 > 1$ and $y > x$, so $(3x - 2)y^2 > x^2$ and again $f(y) < 0$. Because $f(t)$ opens upward and $f(y) < 0$, the value $y$ must lie \emph{strictly between} the two roots:
+  \[
+    z' < y < z.
+  \]
+  Thus mutating the largest entry $z$ strictly decreases the maximum entry of the triple.
+
+  Conversely, mutating $x$ or $y$ produces
+  \[
+    x' = 3yz - x > 3yz - z = (3y - 1)z > z, \qquad
+    y' = 3xz - y > 3xz - z = (3x - 1)z > z
+  \]
+  (using $y \ge 2$ and $x \ge 1$). Therefore, every non-singular triple has \emph{exactly one} smaller neighbor (its parent) and \emph{exactly two} larger neighbors (its children).
+
+  \emph{Step 3: Infinite descent.}
+  Starting from any solution $(x, y, z)$, repeatedly mutating the largest entry strictly decreases the maximum entry until it reaches a singular triple, which must be $(1, 1, 2)$ or $(1, 1, 1)$. Because each non-singular triple has a unique parent, the path back to $(1, 1, 1)$ is unique, so the graph of Markov triples is a connected tree.
+\end{proof}
+
+Figure~\ref{ml:fig:markov_tree} illustrates the first several levels of this spanning tree, with the newly produced entry bolded at each node.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Latex,
+  triple/.style={draw, rounded corners=3pt, fill=blue!5, inner sep=3pt, font=\footnotesize},
+  edge/.style={->, thick, draw=black!70}
+]
+  % Stem
+  \node[triple] (r0) at (0, 0) {(\textbf{1}, 1, 1)};
+  \node[triple] (r1) at (0, -1.0) {(1, 1, \textbf{2})};
+  \node[triple] (r2) at (0, -2.0) {(1, 2, \textbf{5})};
+
+  % Level 3
+  \node[triple] (l3a) at (-2.7, -3.2) {(1, 5, \textbf{13})};
+  \node[triple] (l3b) at (2.7, -3.2) {(2, 5, \textbf{29})};
+
+  % Level 4
+  \node[triple] (l4a) at (-4.3, -4.5) {(1, 13, \textbf{34})};
+  \node[triple] (l4b) at (-1.3, -4.5) {(5, 13, \textbf{194})};
+  \node[triple] (l4c) at (1.5, -4.5) {(2, 29, \textbf{169})};
+  \node[triple] (l4d) at (4.3, -4.5) {(5, 29, \textbf{433})};
+
+  % Level 5 (selected continuation dots)
+  \node[triple, font=\scriptsize] (l5a) at (-5.1, -5.8) {(1, 34, \textbf{89})};
+  \node[triple, font=\scriptsize] (l5b) at (-3.1, -5.8) {(13, 34, \textbf{1325})};
+  \node[font=\footnotesize] (d4b) at (-1.3, -5.6) {$\cdots$};
+  \node[font=\footnotesize] (d4c) at (1.5, -5.6) {$\cdots$};
+  \node[font=\footnotesize] (d4d) at (4.3, -5.6) {$\cdots$};
+
+  % Edges
+  \draw[edge] (r0) -- (r1);
+  \draw[edge] (r1) -- (r2);
+  \draw[edge] (r2) -- (l3a);
+  \draw[edge] (r2) -- (l3b);
+  \draw[edge] (l3a) -- (l4a);
+  \draw[edge] (l3a) -- (l4b);
+  \draw[edge] (l3b) -- (l4c);
+  \draw[edge] (l3b) -- (l4d);
+  \draw[edge] (l4a) -- (l5a);
+  \draw[edge] (l4a) -- (l5b);
+  \draw[edge, dashed] (l4b) -- (d4b);
+  \draw[edge, dashed] (l4c) -- (d4c);
+  \draw[edge, dashed] (l4d) -- (d4d);
+\end{tikzpicture}
+\caption{The Markov spanning tree generated from $(1,1,1)$ by Vieta jumping $(x,y,z) \mapsto (x,y,3xy-z)$. Bold entries highlight the newly generated Markov number at each node.}
+\label{ml:fig:markov_tree}
+\end{figure}
+
+\subsection{Definition of Markov Numbers and Familiar Sequences Inside the Tree}
+
+\begin{mydefinition}{Markov Numbers}{ml_markov_numbers}
+  A positive integer $m$ is a \textbf{Markov number} if it appears as an entry in some Markov triple $(x, y, z)$. Listed in increasing order, the Markov numbers begin:
+  \[
+    1,\; 2,\; 5,\; 13,\; 29,\; 34,\; 89,\; 169,\; 194,\; 233,\; 433,\; 610,\; 985,\; 1325,\; \dots
+  \]
+\end{mydefinition}
+
+Two famous integer sequences hide right along the outer spines of the Markov tree:
+\begin{itemize}
+  \item \textbf{Odd-indexed Fibonacci numbers (leftmost spine):} Look along the leftmost branch
+  \[
+    (1, 1, 2) \to (1, 2, 5) \to (1, 5, 13) \to (1, 13, 34) \to (1, 34, 89) \to \cdots.
+  \]
+  Fixing $x = 1$, the Vieta jump becomes $z' = 3y - z$, which is the exact recurrence satisfied by odd-indexed Fibonacci numbers:
+  \[
+    F_{2k+1} = 3F_{2k-1} - F_{2k-3},
+  \]
+  yielding $F_1 = 1, F_3 = 2, F_5 = 5, F_7 = 13, F_9 = 34, F_{11} = 89, \dots$
+  Indeed, starting from $F_1 = 1, F_3 = 2$ (where $(1, 1, 2)$ solves Markov's equation), induction on $k$ via Vieta jumping immediately proves $1 + F_{2k-1}^2 + F_{2k+1}^2 = 3 F_{2k-1} F_{2k+1}$ for all $k \ge 1$!
+  \item \textbf{Odd-indexed Pell numbers (right-then-left spine):} Fixing $x = 2$ starts at $(2, 1, 5)$ and applies $z' = 6y - z$, generating
+  \[
+    (2, 1, 5) \to (2, 5, 29) \to (2, 29, 169) \to (2, 169, 985) \to \cdots,
+  \]
+  precisely the odd-indexed Pell numbers $P_1 = 1, P_3 = 5, P_5 = 29, P_7 = 169, P_9 = 985, \dots$ (satisfying $P_n = 2P_{n-1} + P_{n-2}$).
+\end{itemize}
+
+\begin{remark}[The Markov Uniqueness Conjecture]
+  In Figure~\ref{ml:fig:markov_tree}, every bold maximum entry appears at most once across the entire tree. Frobenius conjectured in 1913 that \emph{every Markov number appears as the maximum entry of a unique Markov triple}. Despite over a century of effort and verification up to enormous bounds, this conjecture remains one of the most celebrated open problems in number theory.
+\end{remark}
+
+% ====================================================================
+\section{The Shocking Link to Lagrange Numbers}\label{ml:sec:link}
+% ====================================================================
+
+We are now ready to connect the two worlds: rational approximation of irrational numbers (Sections~\ref{ml:sec:measuring}--\ref{ml:sec:golden}) and the Markov tree (Section~\ref{ml:sec:markov}).
+
+\begin{mydefinition}{The Lagrange Spectrum}{ml_lagrange_spectrum}
+  The \textbf{Lagrange spectrum} is the set of all finite Lagrange numbers attained by irrational real numbers:
+  \[
+    \mathscr{L} = \big\{ L(\alpha) : \alpha \in \R \setminus \mathbb{Q},\; L(\alpha) < \infty \big\} \subset [\sqrt{5}, \infty).
+  \]
+\end{mydefinition}
+
+\begin{mytheorem}{Markov's Theorem (1879/1880)}{ml_markov_theorem}
+  The portion of the Lagrange spectrum strictly below $3$ is discrete and consists \textbf{precisely} of the sequence of numbers
+  \begin{equation}\label{ml:eq:markov_lagrange}
+    \mathscr{L} \cap (-\infty, 3)
+    = \left\{ L_m = \sqrt{9 - \frac{4}{m^2}} \;:\; m \text{ is a Markov number} \right\}.
+  \end{equation}
+  Moreover:
+  \begin{enumerate}[label=(\roman*)]
+    \item $3$ is the smallest accumulation point of $\mathscr{L}$ (since $L_m \to 3$ as $m \to \infty$).
+    \item Every irrational $\alpha$ with $L(\alpha) < 3$ is a quadratic irrational, and for each Markov number $m$, there are only finitely many equivalence classes of irrationals with $L(\alpha) = L_m$ (conjecturally a single class, equivalent to the Markov Uniqueness Conjecture).
+  \end{enumerate}
+\end{mytheorem}
+
+At first glance, equation~\eqref{ml:eq:markov_lagrange} feels like pure magic: why should the integer solutions of $x^2 + y^2 + z^2 = 3xyz$ dictate the exact best-approximation constants of real numbers below $3$? The link becomes completely transparent once we combine two ingredients: continued fractions and $2 \times 2$ integer matrices.
+
+\subsection{Step 1: Why \texorpdfstring{$L(\alpha) < 3$}{L(alpha) < 3} Forces Only \texorpdfstring{$1$}{1}s and \texorpdfstring{$2$}{2}s}
+
+Suppose $\alpha = [a_0; a_1, a_2, \dots]$ satisfies $L(\alpha) < 3$. By Perron's formula~\eqref{ml:eq:perron}, for all sufficiently large $n$ we must have
+\[
+  [a_{n+1}; a_{n+2}, \dots] + [0; a_n, a_{n-1}, \dots, a_1] < 3.
+\]
+If $a_{n+1} \ge 3$ occurred infinitely often, then since $[a_{n+1}; a_{n+2}, \dots] > 3$ and $[0; a_n, \dots] > 0$, the sum would exceed $3$ infinitely often, giving $L(\alpha) \ge 3$. Hence \emph{every sufficiently far partial quotient must be $1$ or $2$}.
+
+Even stronger constraints hold:
+\begin{itemize}
+  \item An isolated $1$ surrounded by $2$s ($\dots, 2, 1, 2, \dots$) forces a Perron sum exceeding $3$. Indeed, right before the second $2$, the forward tail starts $[2; \dots] > 2$ while the reversed prefix is $[0; 1, 2, \dots] > \frac{1}{1 + 1/2} = \frac{2}{3}$, and checking the surrounding digits shows that avoiding $3$ forces $1$s and $2$s to appear in \textbf{even-length runs} (pairs $1,1$ and $2,2$) in every periodic pattern below $3$ (except for the pure extremes $[\overline{1}]$ and $[\overline{2}]$).
+\end{itemize}
+This explains why the third most irrational number is $[\overline{2,2,1,1}]$ rather than $[\overline{2,1}]$ or $[\overline{3}]$.
+
+\subsection{Step 2: The \texorpdfstring{$\mathrm{SL}_2(\Z)$}{SL2(Z)} Trace Bridge}
+
+Now comes the punchline. Recall that continued-fraction shifts correspond to Möbius transformations represented by matrices in $\mathrm{SL}_2(\Z)$. A universal algebraic identity links the traces of $2 \times 2$ unimodular matrices directly to Markov's equation.
+
+\begin{mylemma}{Fricke's $\mathrm{SL}_2$ Trace Identity}{ml_fricke}
+  For any matrices $A, B \in \mathrm{SL}_2(\Z)$,
+  \begin{equation}\label{ml:eq:fricke}
+    \operatorname{tr}(A)^2 + \operatorname{tr}(B)^2 + \operatorname{tr}(AB)^2
+    - \operatorname{tr}(A)\operatorname{tr}(B)\operatorname{tr}(AB)
+    = \operatorname{tr}(ABA^{-1}B^{-1}) + 2.
+  \end{equation}
+\end{mylemma}
+
+\begin{proof}
+  By Cayley--Hamilton, any $X \in \mathrm{SL}_2(\Z)$ satisfies $X^2 - \operatorname{tr}(X)X + I = 0$, so $X + X^{-1} = \operatorname{tr}(X) I$. Multiplying by $Y$ and taking traces yields the fundamental trace rule
+  \[
+    \operatorname{tr}(XY) + \operatorname{tr}(XY^{-1}) = \operatorname{tr}(X)\operatorname{tr}(Y).
+  \]
+  Applying this repeatedly to express $\operatorname{tr}(ABA^{-1}B^{-1})$ in terms of $\operatorname{tr}(A), \operatorname{tr}(B), \operatorname{tr}(AB)$:
+  \begin{align*}
+    \operatorname{tr}(ABA^{-1}B^{-1})
+    &= \operatorname{tr}(AB)\operatorname{tr}(A^{-1}B^{-1}) - \operatorname{tr}(ABA^{-1}B) \\
+    &= \operatorname{tr}(AB)^2 - \Big(\operatorname{tr}(A)\operatorname{tr}(BA^{-1}B) - \operatorname{tr}(A^{-1}BA^{-1}B)\Big),
+  \end{align*}
+  and simplifying via $\operatorname{tr}(X^{-1}) = \operatorname{tr}(X)$ and $\operatorname{tr}(X^2) = \operatorname{tr}(X)^2 - 2$ directly reduces the left-hand side of~\eqref{ml:eq:fricke} to $\operatorname{tr}(ABA^{-1}B^{-1}) + 2$.
+\end{proof}
+
+Now choose the two unimodular continued-fraction matrices
+\[
+  M_1 = \begin{pmatrix} 1 & 1 \\ 1 & 2 \end{pmatrix}, \qquad
+  M_2 = \begin{pmatrix} 2 & 1 \\ 1 & 1 \end{pmatrix}.
+\]
+Both have $\det = 1$ and $\operatorname{tr} = 3$. Their product is
+\[
+  M_1 M_2 = \begin{pmatrix} 3 & 2 \\ 4 & 3 \end{pmatrix}, \qquad \operatorname{tr}(M_1 M_2) = 6,
+\]
+and their commutator $M_1 M_2 M_1^{-1} M_2^{-1} = \begin{pmatrix} -1 & -6 \\ 0 & -1 \end{pmatrix}$ has trace $-2$!
+
+Substitute $\operatorname{tr}(ABA^{-1}B^{-1}) = -2$ into Fricke's identity~\eqref{ml:eq:fricke}: the right-hand side vanishes! Setting
+\[
+  x = \frac{\operatorname{tr}(A)}{3}, \qquad
+  y = \frac{\operatorname{tr}(B)}{3}, \qquad
+  z = \frac{\operatorname{tr}(AB)}{3}
+\]
+and dividing by $9$ gives \textbf{Markov's equation}:
+\[
+  x^2 + y^2 + z^2 = 3xyz!
+\]
+Even better: replacing the pair $(A, B)$ by $(A, AB)$ or $(AB, B)$ preserves the commutator trace $-2$ and performs the exact Vieta jump on the traces:
+\begin{itemize}
+  \item $(M_1, M_2, M_1 M_2)$ has traces $(3, 3, 6) = 3 \cdot (1, 1, 2)$.
+  \item $(M_1, M_1 M_2, M_1^2 M_2)$ has $M_1^2 M_2 = \begin{pmatrix} 7 & 5 \\ 11 & 8 \end{pmatrix}$, giving traces $(3, 6, 15) = 3 \cdot (1, 2, 5)$.
+  \item Continuing down the tree generates a matrix $M \in \mathrm{SL}_2(\Z)$ with $\operatorname{tr}(M) = 3m$ for every Markov number $m$.
+\end{itemize}
+
+\subsection{Step 3: From Trace \texorpdfstring{$3m$}{3m} to \texorpdfstring{$\sqrt{9 - 4/m^2}$}{sqrt(9 - 4/m\textasciicircum 2)}}
+
+Why does $\sqrt{9 - 4/m^2}$ emerge from $\operatorname{tr}(M) = 3m$? Look at the fixed points of the Möbius transformation $x \mapsto \frac{ax+b}{cx+d}$ associated with $M = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \in \mathrm{SL}_2(\Z)$:
+\[
+  c x^2 + (d - a) x - b = 0.
+\]
+What is the discriminant of this quadratic equation? Because $ad - bc = 1$,
+\begin{align*}
+  \Delta &= (d - a)^2 + 4bc = (a + d)^2 - 4(ad - bc) \\
+         &= \operatorname{tr}(M)^2 - 4\det(M) = (3m)^2 - 4 = 9m^2 - 4!
+\end{align*}
+For a purely periodic continued fraction $x = [\overline{a_1, \dots, a_k}]$, Galois's theorem guarantees that its Galois conjugate satisfies $-\bar{x} = [0; \overline{a_k, \dots, a_1}]$. Therefore, the Perron sum at the peak shift is simply the distance between the two roots:
+\[
+  x + (-\bar{x}) = x - \bar{x} = \frac{\sqrt{\Delta}}{|c|} = \frac{\sqrt{9m^2 - 4}}{m} = \sqrt{9 - \frac{4}{m^2}} = L_m!
+\]
+That single chain of equalities---$\operatorname{tr}(M) = 3m \implies \Delta = 9m^2 - 4 \implies \frac{\sqrt{\Delta}}{m} = \sqrt{9 - \frac{4}{m^2}}$---is the exact bridge connecting Markov's cubic equation to the Lagrange spectrum.
+
+% ====================================================================
+\section{Canonical Representatives for How Irrational a Number Is}\label{ml:sec:representatives}
+% ====================================================================
+
+Markov's theorem does more than just list the values $L_m = \sqrt{9 - 4/m^2}$: it gives us a concrete, canonical \textbf{representative irrational number $\alpha_m$} for each rung on the ladder of irrationality below $3$. We can construct $\alpha_m$ in two equivalent ways: algebraically via a \emph{Markov quadratic form}, or directly as a \emph{purely periodic continued fraction}.
+
+\subsection{Algebraic Construction: The Markov Quadratic Form}
+
+Given any Markov triple $(a, b, m)$ with $a \le b \le m$ (and $\gcd(a, m) = \gcd(b, m) = 1$, which holds inductively along the Markov tree):
+\begin{enumerate}
+  \item Choose the unique integer $k \in \{0, 1, \dots, m - 1\}$ satisfying $ak \equiv \pm b \pmod m$ such that $k^2 + 1$ is divisible by $m$ (this always exists because $a^2 + b^2 = 3abm - m^2 \equiv 0 \pmod m$, so $(ba^{-1})^2 \equiv -1 \pmod m$).
+  \item Set $\ell = \dfrac{k^2 + 1}{m} \in \Z_{>0}$.
+  \item Form the \textbf{Markov quadratic form}:
+  \begin{equation}\label{ml:eq:markov_form}
+    f_m(u, v) = m u^2 + (3m - 2k) uv + (\ell - 3k) v^2.
+  \end{equation}
+\end{enumerate}
+Let us check the discriminant of $f_m$ directly:
+\begin{align*}
+  \Delta(f_m) &= (3m - 2k)^2 - 4m(\ell - 3k) \\
+              &= 9m^2 - 12mk + 4k^2 - 4m\ell + 12mk
+               = 9m^2 - 4(m\ell - k^2) = 9m^2 - 4.
+\end{align*}
+Setting $f_m(x, -1) = 0$ yields the quadratic equation $m x^2 - (3m - 2k)x + (\ell - 3k) = 0$, whose positive root
+\[
+  \alpha_m = \frac{(3m - 2k) + \sqrt{9m^2 - 4}}{2m}
+\]
+is a canonical quadratic irrational with Lagrange number $L(\alpha_m) = \frac{\sqrt{9m^2 - 4}}{m} = \sqrt{9 - \frac{4}{m^2}}$.
+
+\begin{example}[Worked Construction for $m = 5$ and $m = 13$]
+  \mbox{}
+  \begin{itemize}
+    \item \textbf{Case $m = 5$, triple $(1, 2, 5)$:} Solving $1 \cdot k \equiv 2 \pmod 5$ gives $k = 2$, and $\ell = \frac{2^2 + 1}{5} = 1$. Equation~\eqref{ml:eq:markov_form} gives
+    \[
+      f_5(u, v) = 5u^2 + 11uv - 5v^2, \qquad \Delta = 11^2 - 4(5)(-5) = 221 = 9(5^2) - 4.
+    \]
+    The positive root of $5x^2 - 11x - 5 = 0$ is $\frac{11 + \sqrt{221}}{10} = [\overline{2, 1, 1, 2}]$, which is equivalent to $\frac{9 + \sqrt{221}}{10} = [\overline{2, 2, 1, 1}]$ (its cyclic shift) and achieves $L(\alpha_5) = \frac{\sqrt{221}}{5} \approx 2.97321$.
+
+    \item \textbf{Case $m = 13$, triple $(1, 5, 13)$:} Solving $1 \cdot k \equiv 5 \pmod{13}$ gives $k = 5$, and $\ell = \frac{5^2 + 1}{13} = 2$. Equation~\eqref{ml:eq:markov_form} gives
+    \begin{align*}
+      f_{13}(u, v) &= 13u^2 + 29uv - 13v^2, \\
+      \Delta &= 29^2 - 4(13)(-13) = 1517 = 9(13^2) - 4.
+    \end{align*}
+    The positive root of $13x^2 - 29x - 13 = 0$ is $\frac{29 + \sqrt{1517}}{26} = [\overline{2, 1, 1, 1, 1, 2}]$, which is a cyclic shift of $\frac{23 + \sqrt{1517}}{26} = [\overline{2, 2, 1, 1, 1, 1}]$, achieving $L(\alpha_{13}) = \frac{\sqrt{1517}}{13} \approx 2.99605$.
+  \end{itemize}
+\end{example}
+
+\subsection{Continued-Fraction Representatives Along the Markov Tree}
+
+Even more visually, the purely periodic continued fractions of the representatives mirror the Markov tree directly by concatenating blocks of $11$ and $22$:
+\begin{itemize}
+  \item $m = 1$ corresponds to $[\overline{1, 1}] = [\overline{1}]$.
+  \item $m = 2$ corresponds to $[\overline{2, 2}] = [\overline{2}]$.
+  \item $m = 5$ combines them into $[\overline{2, 2, 1, 1}]$.
+  \item Moving left along the Fibonacci spine appends another $1, 1$ block each step:
+  \begin{align*}
+    m = 5 &: [\overline{2^2, 1^2}], &
+    m = 13 &: [\overline{2^2, 1^4}], \\
+    m = 34 &: [\overline{2^2, 1^6}], &
+    m = 89 &: [\overline{2^2, 1^8}], \dots
+  \end{align*}
+  \item Moving right toward the Pell spine appends $2, 2$ blocks:
+  \[
+    m = 29: [\overline{2^4, 1^2}], \qquad
+    m = 169: [\overline{2^6, 1^2}], \dots
+  \]
+\end{itemize}
+Table~\ref{ml:tab:representatives} summarizes the first seven rungs of irrationality below $3$.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}c c c c c c@{}}
+\toprule
+$m$ & Triple & $L_m = \sqrt{9 - \frac{4}{m^2}}$ & Decimal & Period & Representative $\alpha_m$ \\
+\midrule
+$1$  & $(1,1,1)$   & $\sqrt{5}$                     & $2.23607$ & $[\overline{1}]$           & $\dfrac{1+\sqrt{5}}{2}$ \\[6pt]
+$2$  & $(1,1,2)$   & $2\sqrt{2}$                    & $2.82843$ & $[\overline{2}]$           & $1+\sqrt{2}$ \\[6pt]
+$5$  & $(1,2,5)$   & $\dfrac{\sqrt{221}}{5}$        & $2.97321$ & $[\overline{2,2,1,1}]$     & $\dfrac{9+\sqrt{221}}{10}$ \\[6pt]
+$13$ & $(1,5,13)$  & $\dfrac{\sqrt{1517}}{13}$      & $2.99605$ & $[\overline{2,2,1^4}]$     & $\dfrac{23+\sqrt{1517}}{26}$ \\[6pt]
+$29$ & $(2,5,29)$  & $\dfrac{\sqrt{7565}}{29}$      & $2.99921$ & $[\overline{2^4,1^2}]$     & $\dfrac{53+\sqrt{7565}}{58}$ \\[6pt]
+$34$ & $(1,13,34)$ & $\dfrac{10\sqrt{26}}{17}$      & $2.99942$ & $[\overline{2,2,1^6}]$     & $\dfrac{15+5\sqrt{26}}{17}$ \\[6pt]
+$89$ & $(1,34,89)$ & $\dfrac{\sqrt{71285}}{89}$     & $2.99992$ & $[\overline{2,2,1^8}]$     & $\dfrac{157+\sqrt{71285}}{178}$ \\
+\bottomrule
+\end{tabular}
+\caption{The first seven Markov numbers $m$, their Lagrange numbers $L_m$, and canonical quadratic irrational representatives $\alpha_m$ ordered from most irrational to least irrational below $3$. Here $1^k$ denotes $k$ consecutive $1$s.}
+\label{ml:tab:representatives}
+\end{table}
+
+\subsection{Outlook: What Happens at and Above \texorpdfstring{$3$}{3}?}
+
+The discrete Markov staircase $L_m = \sqrt{9 - 4/m^2}$ climbs toward $3$ as $m \to \infty$, and beyond $3$ the landscape of the Lagrange spectrum changes dramatically:
+\begin{enumerate}
+  \item \textbf{At $3$:} $L(\alpha) = 3$ is attained by uncountably many non-periodic irrationals built from $11$ and $22$ blocks whose runs grow without bound (for example, $[0; 2, 2, 1^2, 2, 2, 1^4, 2, 2, 1^6, \dots]$).
+  \item \textbf{Between $3$ and Freiman's constant:} $\mathscr{L}$ transitions from a discrete set to a closed set with an intricate fractal (Cantor-like) structure, containing both isolated gaps and dense clusters.
+  \item \textbf{Hall's Ray:} Marshal Hall (1947) proved that $\mathscr{L}$ contains an entire half-line $[c, \infty)$, and Gregory Freiman (1975) found the exact sharpest threshold,
+  \[
+    F = \frac{2221564096 + 283748\sqrt{462}}{491993569} \approx 4.52783,
+  \]
+  meaning every real number $\ge F$ is the Lagrange number of some irrational $\alpha$.
+  \item \textbf{Typical real numbers:} As shown by the Gauss--Kuzmin distribution of continued fractions, Lebesgue-almost every irrational number has unbounded partial quotients, and therefore satisfies $L(\alpha) = \infty$. In that sense, the golden ratio $\varphi$, the silver ratio $1+\sqrt{2}$, and all the Markov irrationals occupy a set of measure zero---the extraordinary aristocracy of numbers most resistant to rational approximation.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Markov Spanning Tree &amp; SL₂(ℤ) Inspector</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #172033;
+    --border: #263449;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #f59e0b;
+    --cyan: #38bdf8;
+    --violet: #a855f7;
+    --emerald: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 18px 26px 14px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0f172a 0%, #0b1120 100%);
+  }
+  header h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    padding: 18px 26px 32px;
+    max-width: 1460px;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  button.btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+  button.btn:hover, button.btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 8px;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .section-title {
+    font-size: 0.76rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 14px 0 6px;
+  }
+  .big-m { font-size: 2rem; font-weight: 800; color: var(--gold); font-family: ui-monospace, monospace; }
+  .pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .math-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88rem;
+    overflow-x: auto;
+  }
+  .matrix-grid {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    gap: 4px 16px;
+    border-left: 2px solid var(--cyan);
+    border-right: 2px solid var(--cyan);
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .stair-bar {
+    position: relative;
+    height: 18px;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin: 8px 0 4px;
+  }
+  .stair-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--cyan));
+    border-radius: 999px;
+  }
+  .jump-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Markov Spanning Tree &amp; SL<sub>2</sub>(&Zopf;) Trace Bridge Inspector</h1>
+  <p>Click any Markov triple (a, b, m) to inspect its Vieta jumps, Farey fraction, SL<sub>2</sub>(&Zopf;) matrix with tr(M) = 3m, Markov quadratic form, and canonical continued fraction.</p>
+</header>
+
+<div class="layout">
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn active" id="fAll" onclick="setFilter('all')">All Branches</button>
+      <button class="btn" id="fFib" onclick="setFilter('fibonacci')">Highlight Fibonacci Spine</button>
+      <button class="btn" id="fPell" onclick="setFilter('pell')">Highlight Pell Spine</button>
+      <span style="color:var(--muted);font-size:0.8rem;margin-left:auto;">Click any node to inspect</span>
+    </div>
+    <canvas id="treeCanvas" height="620"></canvas>
+  </div>
+
+  <div class="card" id="inspector">
+    <div>
+      <span class="big-m" id="iM">m = 5</span>
+      <span class="pill" id="iSpine">—</span>
+    </div>
+    <div style="color:var(--muted);font-size:0.88rem;margin-top:2px;" id="iTriple">Triple (1, 2, 5) &bull; Farey 1/2</div>
+
+    <div class="section-title">Lagrange Number L<sub>m</sub> = &radic;(9 &minus; 4/m&sup2;)</div>
+    <div class="math-box" id="iLagrange">—</div>
+    <div class="stair-bar"><div class="stair-fill" id="iStairFill" style="width:50%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);font-family:ui-monospace,monospace;">
+      <span>&radic;5 &approx; 2.236</span><span>3.000 (threshold)</span>
+    </div>
+
+    <div class="section-title">SL<sub>2</sub>(&Zopf;) Unimodular Matrix (det = 1, tr = 3m)</div>
+    <div class="math-box" id="iMatrix" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">—</div>
+
+    <div class="section-title">Markov Quadratic Form &amp; Canonical Irrational &alpha;<sub>m</sub></div>
+    <div class="math-box" id="iForm">—</div>
+
+    <div class="section-title">Purely Periodic Continued Fraction</div>
+    <div class="math-box" id="iCF" style="color:var(--emerald)">—</div>
+
+    <div class="section-title">Vieta Jump Neighbors (x, y, z) &mapsto; (x, y, 3xy &minus; z)</div>
+    <div class="jump-btns" id="iJumps"></div>
+  </div>
+</div>
+
+<script>
+const TREE = {"max_depth":6,"nodes":[{"id":0,"parent":null,"children":[1],"depth":0,"path":"","triple":[1,1,1],"m":1,"farey":"0/1","spine":"root","L":2.2360679775,"L_sq":"5/1","disc":5,"matrix":[[2,1],[1,1]],"trace":3,"quad_form":{"k":1,"l":2,"A":1,"B":1,"C":-1},"alpha_formula":"(1 + \u221a5)/2","alpha_val":1.6180339887,"cf_word":[1],"cf_compact":"[1] (periodic)"},{"id":1,"parent":0,"children":[2],"depth":1,"path":"R","triple":[1,1,2],"m":2,"farey":"1/1","spine":"root","L":2.8284271247,"L_sq":"8/1","disc":32,"matrix":[[5,2],[2,1]],"trace":6,"quad_form":{"k":1,"l":1,"A":2,"B":4,"C":-2},"alpha_formula":"1 + \u221a2","alpha_val":2.4142135624,"cf_word":[2],"cf_compact":"[2] (periodic)"},{"id":2,"parent":1,"children":[3,4],"depth":2,"path":"RR","triple":[1,2,5],"m":5,"farey":"1/2","spine":"fibonacci","L":2.9732137495,"L_sq":"221/25","disc":221,"matrix":[[12,7],[5,3]],"trace":15,"quad_form":{"k":2,"l":1,"A":5,"B":11,"C":-5},"alpha_formula":"(9 + \u221a221)/10","alpha_val":2.3866068747,"cf_word":[2,2,1,1],"cf_compact":"[2, 2, 1, 1] (periodic)"},{"id":3,"parent":2,"children":[5,6],"depth":3,"path":"RRL","triple":[1,5,13],"m":13,"farey":"1/3","spine":"fibonacci","L":2.9960526299,"L_sq":"1517/169","disc":1517,"matrix":[[31,19],[13,8]],"trace":39,"quad_form":{"k":5,"l":2,"A":13,"B":29,"C":-13},"alpha_formula":"(23 + \u221a1517)/26","alpha_val":2.3826416996,"cf_word":[2,2,1,1,1,1],"cf_compact":"[2, 2, 1^4] (periodic)"},{"id":4,"parent":2,"children":[7,8],"depth":3,"path":"RRR","triple":[2,5,29],"m":29,"farey":"2/3","spine":"pell","L":2.9992071881,"L_sq":"7565/841","disc":7565,"matrix":[[70,41],[29,17]],"trace":87,"quad_form":{"k":12,"l":5,"A":29,"B":63,"C":-31},"alpha_formula":"(53 + \u221a7565)/58","alpha_val":2.4133966975,"cf_word":[2,2,2,2,1,1],"cf_compact":"[2^4, 1, 1] (periodic)"},{"id":5,"parent":3,"children":[9,10],"depth":4,"path":"RRLL","triple":[1,13,34],"m":34,"farey":"1/4","spine":"fibonacci","L":2.9994232433,"L_sq":"2600/289","disc":10400,"matrix":[[81,50],[34,21]],"trace":102,"quad_form":{"k":13,"l":5,"A":34,"B":76,"C":-34},"alpha_formula":"(15 + 5\u221a26)/17","alpha_val":2.3820645628,"cf_word":[2,2,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^6] (periodic)"},{"id":6,"parent":3,"children":[11,12],"depth":4,"path":"RRLR","triple":[5,13,194],"m":194,"farey":"2/5","spine":"interior","L":2.9999822864,"L_sq":"84680/9409","disc":338720,"matrix":[[463,284],[194,119]],"trace":582,"quad_form":{"k":75,"l":29,"A":194,"B":432,"C":-196},"alpha_formula":"(86 + \u221a21170)/97","alpha_val":2.3865890813,"cf_word":[2,2,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1^4] (periodic)"},{"id":7,"parent":4,"children":[13,14],"depth":4,"path":"RRRL","triple":[5,29,433],"m":433,"farey":"3/5","spine":"interior","L":2.9999964442,"L_sq":"1687397/187489","disc":1687397,"matrix":[[1045,613],[433,254]],"trace":1299,"quad_form":{"k":179,"l":74,"A":433,"B":941,"C":-463},"alpha_formula":"(791 + \u221a1687397)/866","alpha_val":2.4133931413,"cf_word":[2,2,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":8,"parent":4,"children":[15,16],"depth":4,"path":"RRRR","triple":[2,29,169],"m":169,"farey":"3/4","spine":"pell","L":2.9999766581,"L_sq":"257045/28561","disc":257045,"matrix":[[408,239],[169,99]],"trace":507,"quad_form":{"k":70,"l":29,"A":169,"B":367,"C":-181},"alpha_formula":"(309 + \u221a257045)/338","alpha_val":2.4141895125,"cf_word":[2,2,2,2,2,2,1,1],"cf_compact":"[2^6, 1, 1] (periodic)"},{"id":9,"parent":5,"children":[17,18],"depth":5,"path":"RRLLL","triple":[1,34,89],"m":89,"farey":"1/5","spine":"fibonacci","L":2.9999158344,"L_sq":"71285/7921","disc":71285,"matrix":[[212,131],[89,55]],"trace":267,"quad_form":{"k":34,"l":13,"A":89,"B":199,"C":-89},"alpha_formula":"(157 + \u221a71285)/178","alpha_val":2.3819803891,"cf_word":[2,2,1,1,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^8] (periodic)"},{"id":10,"parent":5,"children":[19,20],"depth":5,"path":"RRLLR","triple":[13,34,1325],"m":1325,"farey":"2/7","spine":"interior","L":2.9999996203,"L_sq":"15800621/1755625","disc":15800621,"matrix":[[3157,1949],[1325,818]],"trace":3975,"quad_form":{"k":507,"l":194,"A":1325,"B":2961,"C":-1327},"alpha_formula":"(2339 + \u221a15800621)/2650","alpha_val":2.3826413196,"cf_word":[2,2,1,1,1,1,2,2,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^4, 2, 2, 1^6] (periodic)"},{"id":11,"parent":6,"children":[21,22],"depth":5,"path":"RRLRL","triple":[13,194,7561],"m":7561,"farey":"3/8","spine":"interior","L":2.9999999883,"L_sq":"514518485/57168721","disc":514518485,"matrix":[[18045,11069],[7561,4638]],"trace":22683,"quad_form":{"k":2923,"l":1130,"A":7561,"B":16837,"C":-7639},"alpha_formula":"(13407 + \u221a514518485)/15122","alpha_val":2.3865890697,"cf_word":[2,2,1,1,2,2,1,1,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1^4, 2, 2, 1^4] (periodic)"},{"id":12,"parent":6,"children":[23,24],"depth":5,"path":"RRLRR","triple":[5,194,2897],"m":2897,"farey":"3/7","spine":"interior","L":2.9999999206,"L_sq":"75533477/8392609","disc":75533477,"matrix":[[6914,4241],[2897,1777]],"trace":8691,"quad_form":{"k":1120,"l":433,"A":2897,"B":6451,"C":-2927},"alpha_formula":"(5137 + \u221a75533477)/5794","alpha_val":2.3866067949,"cf_word":[2,2,1,1,2,2,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1^4] (periodic)"},{"id":13,"parent":7,"children":[25,26],"depth":5,"path":"RRRLL","triple":[5,433,6466],"m":6466,"farey":"4/7","spine":"interior","L":2.9999999841,"L_sq":"94070600/10452289","disc":376282400,"matrix":[[15605,9154],[6466,3793]],"trace":19398,"quad_form":{"k":2673,"l":1105,"A":6466,"B":14052,"C":-6914},"alpha_formula":"(2953 + 5\u221a940706)/3233","alpha_val":2.4133931253,"cf_word":[2,2,2,2,1,1,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":14,"parent":7,"children":[27,28],"depth":5,"path":"RRRLR","triple":[29,433,37666],"m":37666,"farey":"5/8","spine":"interior","L":2.9999999995,"L_sq":"3192137000/354681889","disc":12768548000,"matrix":[[90903,53324],[37666,22095]],"trace":112998,"quad_form":{"k":15571,"l":6437,"A":37666,"B":81856,"C":-40276},"alpha_formula":"(17202 + 5\u221a31921370)/18833","alpha_val":2.4133966971,"cf_word":[2,2,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2^4, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":15,"parent":8,"children":[29,30],"depth":5,"path":"RRRRL","triple":[29,169,14701],"m":14701,"farey":"5/7","spine":"interior","L":2.9999999969,"L_sq":"1945074605/216119401","disc":1945074605,"matrix":[[35491,20791],[14701,8612]],"trace":44103,"quad_form":{"k":6089,"l":2522,"A":14701,"B":31925,"C":-15745},"alpha_formula":"(26879 + \u221a1945074605)/29402","alpha_val":2.4141895094,"cf_word":[2,2,2,2,2,2,1,1,2,2,2,2,1,1],"cf_compact":"[2^6, 1, 1, 2^4, 1, 1] (periodic)"},{"id":16,"parent":8,"children":[31,32],"depth":5,"path":"RRRRR","triple":[2,169,985],"m":985,"farey":"4/5","spine":"pell","L":2.9999993129,"L_sq":"8732021/970225","disc":8732021,"matrix":[[2378,1393],[985,577]],"trace":2955,"quad_form":{"k":408,"l":169,"A":985,"B":2139,"C":-1055},"alpha_formula":"(1801 + \u221a8732021)/1970","alpha_val":2.4142128544,"cf_word":[2,2,2,2,2,2,2,2,1,1],"cf_compact":"[2^8, 1, 1] (periodic)"},{"id":17,"parent":9,"children":[],"depth":6,"path":"RRLLLL","triple":[1,89,233],"m":233,"farey":"1/6","spine":"fibonacci","L":2.99998772,"L_sq":"488597/54289","disc":488597,"matrix":[[555,343],[233,144]],"trace":699,"quad_form":{"k":89,"l":34,"A":233,"B":521,"C":-233},"alpha_formula":"(411 + \u221a488597)/466","alpha_val":2.3819681089,"cf_word":[2,2,1,1,1,1,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^10] (periodic)"},{"id":18,"parent":9,"children":[],"depth":6,"path":"RRLLLR","triple":[34,89,9077],"m":9077,"farey":"2/9","spine":"interior","L":2.9999999919,"L_sq":"741527357/82391929","disc":741527357,"matrix":[[21622,13361],[9077,5609]],"trace":27231,"quad_form":{"k":3468,"l":1325,"A":9077,"B":20295,"C":-9079},"alpha_formula":"(16013 + \u221a741527357)/18154","alpha_val":2.3820645547,"cf_word":[2,2,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^6, 2, 2, 1^8] (periodic)"},{"id":19,"parent":10,"children":[],"depth":6,"path":"RRLLRL","triple":[34,1325,135137],"m":135137,"farey":"3/11","spine":"interior","L":3.0,"L_sq":"164358078917/18262008769","disc":164358078917,"matrix":[[321983,198779],[135137,83428]],"trace":405411,"quad_form":{"k":51709,"l":19786,"A":135137,"B":301993,"C":-135341},"alpha_formula":"(238555 + \u221a164358078917)/270274","alpha_val":2.3826413195,"cf_word":[2,2,1,1,1,1,2,2,1,1,1,1,1,1,2,2,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^4, 2, 2, 1^6, 2, 2, 1^6] (periodic)"},{"id":20,"parent":10,"children":[],"depth":6,"path":"RRLLRR","triple":[13,1325,51641],"m":51641,"farey":"3/10","spine":"interior","L":2.9999999998,"L_sq":"24001135925/2666792881","disc":24001135925,"matrix":[[123042,75961],[51641,31881]],"trace":154923,"quad_form":{"k":19760,"l":7561,"A":51641,"B":115403,"C":-51719},"alpha_formula":"(91161 + 5\u221a960045437)/103282","alpha_val":2.3826416993,"cf_word":[2,2,1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1,1,1],"cf_compact":"[2, 2, 1^4, 2, 2, 1^4, 2, 2, 1^6] (periodic)"},{"id":21,"parent":11,"children":[],"depth":6,"path":"RRLRLL","triple":[13,7561,294685],"m":294685,"farey":"4/11","spine":"interior","L":3.0,"L_sq":"781553243021/86839249225","disc":781553243021,"matrix":[[703292,431407],[294685,180763]],"trace":884055,"quad_form":{"k":113922,"l":44041,"A":294685,"B":656211,"C":-297725},"alpha_formula":"(522529 + \u221a781553243021)/589370","alpha_val":2.3865890697,"cf_word":[2,2,1,1,2,2,1,1,1,1,2,2,1,1,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1^4, 2, 2, 1^4, 2, 2, 1^4] (periodic)"},{"id":22,"parent":11,"children":[],"depth":6,"path":"RRLRLR","triple":[194,7561,4400489],"m":4400489,"farey":"5/13","spine":"interior","L":3.0,"L_sq":"174278730952085/19364303439121","disc":174278730952085,"matrix":[[10502159,6442139],[4400489,2699308]],"trace":13201467,"quad_form":{"k":1701181,"l":657658,"A":4400489,"B":9799105,"C":-4445885},"alpha_formula":"(7802851 + \u221a174278730952085)/8800978","alpha_val":2.3865890813,"cf_word":[2,2,1,1,2,2,1,1,1,1,2,2,1,1,2,2,1,1,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1^4, 2, 2, 1, 1, 2, 2, 1^4, 2, 2, 1^4] (periodic)"},{"id":23,"parent":12,"children":[],"depth":6,"path":"RRLRRL","triple":[194,2897,1686049],"m":1686049,"farey":"5/12","spine":"interior","L":3.0,"L_sq":"25584851073605/2842761230401","disc":25584851073605,"matrix":[[4023936,2468255],[1686049,1034211]],"trace":5058147,"quad_form":{"k":651838,"l":252005,"A":1686049,"B":3754471,"C":-1703509},"alpha_formula":"(2989725 + \u221a25584851073605)/3372098","alpha_val":2.3866067949,"cf_word":[2,2,1,1,2,2,1,1,2,2,1,1,1,1,2,2,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1^4, 2, 2, 1, 1, 2, 2, 1^4] (periodic)"},{"id":24,"parent":12,"children":[],"depth":6,"path":"RRLRRR","triple":[5,2897,43261],"m":43261,"farey":"4/9","spine":"interior","L":2.9999999996,"L_sq":"16843627085/1871514121","disc":16843627085,"matrix":[[103247,63331],[43261,26536]],"trace":129783,"quad_form":{"k":16725,"l":6466,"A":43261,"B":96333,"C":-43709},"alpha_formula":"(76711 + \u221a16843627085)/86522","alpha_val":2.3866068744,"cf_word":[2,2,1,1,2,2,1,1,2,2,1,1,2,2,1,1,1,1],"cf_compact":"[2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1^4] (periodic)"},{"id":25,"parent":13,"children":[],"depth":6,"path":"RRRLLL","triple":[5,6466,96557],"m":96557,"farey":"5/9","spine":"interior","L":2.9999999999,"L_sq":"83909288237/9323254249","disc":83909288237,"matrix":[[233030,136697],[96557,56641]],"trace":289671,"quad_form":{"k":39916,"l":16501,"A":96557,"B":209839,"C":-103247},"alpha_formula":"(176389 + \u221a83909288237)/193114","alpha_val":2.4133931253,"cf_word":[2,2,2,2,1,1,2,2,1,1,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":26,"parent":13,"children":[],"depth":6,"path":"RRRLLR","triple":[433,6466,8399329],"m":8399329,"farey":"7/12","spine":"interior","L":3.0,"L_sq":"634938548852165/70548727650241","disc":634938548852165,"matrix":[[20270883,11891039],[8399329,4927104]],"trace":25197987,"quad_form":{"k":3472225,"l":1435394,"A":8399329,"B":18253537,"C":-8981281},"alpha_formula":"(15343779 + \u221a634938548852165)/16798658","alpha_val":2.4133931413,"cf_word":[2,2,2,2,1,1,2,2,1,1,2,2,2,2,1,1,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2, 2, 1, 1, 2^4, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":27,"parent":14,"children":[],"depth":6,"path":"RRRLRL","triple":[433,37666,48928105],"m":48928105,"farey":"8/13","spine":"interior","L":3.0,"L_sq":"21545635130019221/2393959458891025","disc":21545635130019221,"matrix":[[118082927,69267835],[48928105,28701388]],"trace":146784315,"quad_form":{"k":20226717,"l":8361658,"A":48928105,"B":106330881,"C":-52318493},"alpha_formula":"(89381539 + \u221a21545635130019221)/97856210","alpha_val":2.4133966971,"cf_word":[2,2,2,2,1,1,2,2,2,2,1,1,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2^4, 1, 1, 2, 2, 1, 1, 2^4, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":28,"parent":14,"children":[],"depth":6,"path":"RRRLRR","triple":[29,37666,3276509],"m":3276509,"farey":"7/11","spine":"interior","L":3.0,"L_sq":"96619601043725/10735511227081","disc":96619601043725,"matrix":[[7907516,4638575],[3276509,1922011]],"trace":9829527,"quad_form":{"k":1354498,"l":559945,"A":3276509,"B":7120531,"C":-3503549},"alpha_formula":"(5985505 + 5\u221a3864784041749)/6553018","alpha_val":2.4133966975,"cf_word":[2,2,2,2,1,1,2,2,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"cf_compact":"[2^4, 1, 1, 2^4, 1, 1, 2^4, 1, 1, 2, 2, 1, 1] (periodic)"},{"id":29,"parent":15,"children":[],"depth":6,"path":"RRRRLL","triple":[29,14701,1278818],"m":1278818,"farey":"7/10","spine":"interior","L":3.0,"L_sq":"3679594823528/408843869281","disc":14718379294112,"matrix":[[3087309,1808578],[1278818,749145]],"trace":3836454,"quad_form":{"k":529673,"l":219385,"A":1278818,"B":2777108,"C":-1369634},"alpha_formula":"(584541 + \u221a919898705882)/639409","alpha_val":2.4141895094,"cf_word":[2,2,2,2,2,2,1,1,2,2,2,2,1,1,2,2,2,2,1,1],"cf_compact":"[2^6, 1, 1, 2^4, 1, 1, 2^4, 1, 1] (periodic)"},{"id":30,"parent":15,"children":[],"depth":6,"path":"RRRRLR","triple":[169,14701,7453378],"m":7453378,"farey":"8/11","spine":"interior","L":3.0,"L_sq":"124993898124488/13888210902721","disc":499975592497952,"matrix":[[17993867,10540996],[7453378,4366267]],"trace":22360134,"quad_form":{"k":3087111,"l":1278649,"A":7453378,"B":16185912,"C":-7982684},"alpha_formula":"(3406900 + \u221a31248474531122)/3726689","alpha_val":2.4141895125,"cf_word":[2,2,2,2,2,2,1,1,2,2,2,2,2,2,1,1,2,2,2,2,1,1],"cf_compact":"[2^6, 1, 1, 2^6, 1, 1, 2^4, 1, 1] (periodic)"},{"id":31,"parent":16,"children":[],"depth":6,"path":"RRRRRL","triple":[169,985,499393],"m":499393,"farey":"7/9","spine":"interior","L":3.0,"L_sq":"2244540316037/249393368449","disc":2244540316037,"matrix":[[1205641,706249],[499393,292538]],"trace":1498179,"quad_form":{"k":206855,"l":85682,"A":499393,"B":1084469,"C":-534883},"alpha_formula":"(913103 + \u221a2244540316037)/998786","alpha_val":2.4142128544,"cf_word":[2,2,2,2,2,2,2,2,1,1,2,2,2,2,2,2,1,1],"cf_compact":"[2^8, 1, 1, 2^6, 1, 1] (periodic)"},{"id":32,"parent":16,"children":[],"depth":6,"path":"RRRRRR","triple":[2,985,5741],"m":5741,"farey":"5/6","spine":"pell","L":2.9999999798,"L_sq":"296631725/32959081","disc":296631725,"matrix":[[13860,8119],[5741,3363]],"trace":17223,"quad_form":{"k":2378,"l":985,"A":5741,"B":12467,"C":-6149},"alpha_formula":"(10497 + 5\u221a11865269)/11482","alpha_val":2.4142135415,"cf_word":[2,2,2,2,2,2,2,2,2,2,1,1],"cf_compact":"[2^10, 1, 1] (periodic)"}]};
+const byId = Object.fromEntries(TREE.nodes.map(n => [n.id, n]));
+let selectedId = 2; // Start at (1, 2, 5)
+let filterMode = 'all';
+
+const spineColors = {
+  root: '#e2e8f0',
+  fibonacci: '#f59e0b',
+  pell: '#38bdf8',
+  interior: '#a855f7',
+};
+
+function setFilter(mode) {
+  filterMode = mode;
+  ['All', 'Fib', 'Pell'].forEach(k => document.getElementById('f' + k).classList.remove('active'));
+  document.getElementById(mode === 'all' ? 'fAll' : (mode === 'fibonacci' ? 'fFib' : 'fPell')).classList.add('active');
+  drawTree();
+}
+
+function layoutNodes(w, h) {
+  const pos = {};
+  const topPad = 42, botPad = 36;
+  const maxD = TREE.max_depth;
+  const dy = (h - topPad - botPad) / maxD;
+  pos[0] = { x: w / 2, y: topPad };
+  pos[1] = { x: w / 2, y: topPad + dy };
+  pos[2] = { x: w / 2, y: topPad + 2 * dy };
+
+  for (const n of TREE.nodes) {
+    if (n.depth >= 3) {
+      const bits = n.path.slice(2);
+      const k = bits.length;
+      let idx = 0;
+      for (const ch of bits) idx = (idx << 1) + (ch === 'R' ? 1 : 0);
+      const frac = (idx + 0.5) / Math.pow(2, k);
+      pos[n.id] = { x: 26 + frac * (w - 52), y: topPad + n.depth * dy };
+    }
+  }
+  return pos;
+}
+
+let cachedPos = {};
+
+function drawTree() {
+  const canvas = document.getElementById('treeCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+
+  ctx.clearRect(0, 0, w, h);
+  cachedPos = layoutNodes(w, h);
+
+  // Edges
+  for (const n of TREE.nodes) {
+    if (n.parent === null) continue;
+    const p0 = cachedPos[n.parent], p1 = cachedPos[n.id];
+    const match = filterMode === 'all' || n.spine === filterMode || n.spine === 'root';
+    ctx.strokeStyle = match ? (n.spine === 'interior' ? '#475569' : spineColors[n.spine]) : '#1e293b';
+    ctx.lineWidth = match && n.spine !== 'interior' ? 2.2 : 1.1;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+  }
+
+  // Nodes
+  for (const n of TREE.nodes) {
+    const { x, y } = cachedPos[n.id];
+    const isSel = n.id === selectedId;
+    const match = filterMode === 'all' || n.spine === filterMode || n.spine === 'root';
+    const r = n.depth <= 3 ? 19 : (n.depth === 4 ? 15 : (n.depth === 5 ? 11 : 7.5));
+    const col = spineColors[n.spine];
+
+    ctx.beginPath();
+    ctx.arc(x, y, isSel ? r + 3 : r, 0, Math.PI * 2);
+    ctx.fillStyle = isSel ? col : '#111827';
+    ctx.fill();
+    ctx.lineWidth = isSel ? 3 : 1.8;
+    ctx.strokeStyle = match ? col : '#334155';
+    ctx.stroke();
+
+    if (n.depth <= 5 || isSel) {
+      ctx.fillStyle = isSel ? '#0b1120' : (match ? col : '#475569');
+      ctx.font = `bold ${n.depth <= 3 ? 11 : (n.depth === 4 ? 9.5 : 8)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(n.m), x, y);
+    }
+  }
+}
+
+function selectNode(id) {
+  selectedId = id;
+  const n = byId[id];
+  document.getElementById('iM').textContent = `m = ${n.m}`;
+  const sp = document.getElementById('iSpine');
+  sp.textContent = n.spine.toUpperCase();
+  sp.style.background = spineColors[n.spine] + '22';
+  sp.style.color = spineColors[n.spine];
+  sp.style.border = `1px solid ${spineColors[n.spine]}`;
+
+  document.getElementById('iTriple').textContent =
+    `Triple (${n.triple.join(', ')})  •  Farey ${n.farey}  •  Depth ${n.depth}`;
+
+  document.getElementById('iLagrange').innerHTML =
+    `L<sub>${n.m}</sub> = &radic;(${n.L_sq}) = <strong>${n.L.toFixed(8)}</strong><br>` +
+    `<span style="color:var(--muted)">Distance to 3: 3 &minus; L<sub>m</sub> = ${(3 - n.L).toExponential(3)}</span>`;
+
+  const pct = Math.min(100, Math.max(2, ((n.L - Math.sqrt(5)) / (3 - Math.sqrt(5))) * 100));
+  document.getElementById('iStairFill').style.width = pct.toFixed(2) + '%';
+
+  const [[p, q], [c, s]] = n.matrix;
+  document.getElementById('iMatrix').innerHTML =
+    `<div class="matrix-grid"><span>${p}</span><span>${q}</span><span>${c}</span><span>${s}</span></div>` +
+    `<div>tr(M) = ${p} + ${s} = <strong>${n.trace}</strong> = 3&middot;${n.m}<br>` +
+    `<span style="color:var(--muted)">det(M) = ${p * s - q * c}, &Delta; = 9m&sup2;&minus;4 = ${n.disc}</span></div>`;
+
+  const qf = n.quad_form;
+  const bSign = qf.B >= 0 ? '+' : '−';
+  const cSign = qf.C >= 0 ? '+' : '−';
+  document.getElementById('iForm').innerHTML =
+    `f<sub>${n.m}</sub>(u,v) = ${qf.A}u&sup2; ${bSign} ${Math.abs(qf.B)}uv ${cSign} ${Math.abs(qf.C)}v&sup2;  (k=${qf.k}, &ell;=${qf.l})<br>` +
+    `&alpha;<sub>${n.m}</sub> = <strong>${n.alpha_formula}</strong> &approx; ${n.alpha_val.toFixed(8)}`;
+
+  document.getElementById('iCF').textContent =
+    `${n.cf_compact}   (period length ${n.cf_word.length})`;
+
+  const jumps = document.getElementById('iJumps');
+  const btns = [];
+  if (n.parent !== null) {
+    const par = byId[n.parent];
+    btns.push(`<button class="btn" onclick="selectNode(${par.id})">&uarr; Parent: m = ${par.m}</button>`);
+  }
+  for (const cid of n.children) {
+    const ch = byId[cid];
+    btns.push(`<button class="btn" onclick="selectNode(${ch.id})">&darr; Child: m = ${ch.m}</button>`);
+  }
+  jumps.innerHTML = btns.join('');
+  drawTree();
+}
+
+document.getElementById('treeCanvas').addEventListener('click', e => {
+  const rect = e.target.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let bestId = selectedId, bestD = 1e9;
+  for (const n of TREE.nodes) {
+    const p = cachedPos[n.id];
+    const d = Math.hypot(p.x - mx, p.y - my);
+    if (d < bestD && d < 26) { bestD = d; bestId = n.id; }
+  }
+  selectNode(bestId);
+});
+
+window.addEventListener('resize', drawTree);
+selectNode(2);
+</script>
+</body>
+</html>
