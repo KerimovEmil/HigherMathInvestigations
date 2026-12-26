@@ -37,10 +37,10 @@ Smaller $L(\alpha)$ means **more irrational** (harder to approximate). As $\alph
 
 ### 4. The Geometric Reason Hall's Ray Exists: $K(N) \times K(N)$
 ![Gauss–Cantor Sumset Geometry](visuals/04_cantor_sum_geometry.png)
-- **What you gain by looking:** By Perron's formula, $L(\alpha)$ adds two Cantor-set numbers $x + y$ with $x, y \in K(N) = \{[0; a_1, a_2, \dots] : a_i \le N\}$. Geometrically, $K(N) + K(N)$ is the $45^\circ$ projection of the 2D Cantor dust $K(N) \times K(N)$:
-  - **$N = 2$:** Wide corridors let $45^\circ$ rays slip cleanly through (190 gaps, 58.3% coverage) $\implies$ Cantor dust.
-  - **$N = 3$:** Squares thicken dramatically (11 tiny gaps, 98.6% coverage).
-  - **$N = 4$:** Squares overlap along every $45^\circ$ diagonal (**0 gaps, 100.0% coverage**) $\implies$ **Hall's Ray!**
+- **What you gain by looking:** Define the **Gauss–Cantor set** $K(N) = \{[0; a_1, a_2, \dots] \in [0, 1] : 1 \le a_i \le N\}$. For a bi-infinite sequence with central digit $a_0$, future tail $x \in K(N)$, and past tail $y \in K(N)$, Perron's cut is $\lambda_0 = a_0 + x + y$. Thus $t \in \mathscr{L}$ becomes a 2D geometric question: *does the $45^\circ$ diagonal $x + y = t - a_0$ hit the Cantor dust $K(N) \times K(N)$?*
+  - **$N = 2$:** Span $0.732 < 1$ and thin dust (190 open gaps, 58.3% coverage) $\implies$ wide $45^\circ$ corridors let rays escape.
+  - **$N = 3$:** Span $1.055 > 1$, yet slightly too thin (Newhouse thickness $\tau < 1$) so 11 narrow diagonal corridors still slip through (98.6% coverage).
+  - **$N = 4$:** Span $1.243 > 1$ and **0 gaps** (100.0% coverage)—every vertical gap is caught by adjacent horizontal bridges. Shifting the solid interval $S_4 = K(4) + K(4)$ by integers $a_0 \ge 5$ overlaps seamlessly with no gaps left, producing **Hall's Ray** (and refining via asymmetric subshifts closes the very last corridor at Freiman's constant $F \approx 4.52783$).
 
 ### 5. Hyperbolic Geometry: Ford Circles vs. Irrational Geodesics
 ![Ford Circles and Irrational Geodesics](visuals/05_ford_circles_diophantine.png)

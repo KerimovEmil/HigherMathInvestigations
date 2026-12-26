@@ -362,6 +362,12 @@ SPECTRUM_HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- TAB 3: CANTOR SUMSET SLICER -->
   <section id="tab-cantor" class="panel">
     <div class="card">
+      <div class="so-what" style="margin-top:0;margin-bottom:14px;">
+        <strong>Gauss–Cantor Set Definition:</strong> <code>K(N) = {[0; a₁, a₂, …] &isin; [0, 1] : 1 &le; aᵢ &le; N}</code>.
+        For a central digit <code>a₀</code>, future tail <code>x &isin; K(N)</code>, and past tail <code>y &isin; K(N)</code>, Perron's cut is <code>&lambda;₀ = a₀ + x + y</code>.
+        Sweeping the 45&deg; diagonal <code>x + y = s</code> across the 2D dust <code>K(N) &times; K(N)</code> tests whether <code>s &isin; S_N = K(N) + K(N)</code>.
+        Once <code>S_N</code> is a solid interval of <strong>span &ge; 1</strong> (as for <strong>N = 4</strong>, span &approx; 1.243), integer shifts <code>a₀ + S₄</code> (for <code>a₀ &ge; 5</code>) overlap seamlessly to tile <strong>Hall's Ray</strong>!
+      </div>
       <div class="controls">
         <span style="color:var(--muted);font-size:0.88rem;">Alphabet K(N):</span>
         <button class="btn primary" id="btnN2" onclick="selectN(2)">N = 2 (Cantor Dust)</button>
@@ -370,7 +376,7 @@ SPECTRUM_HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button class="btn" onclick="jumpToGap()" style="margin-left:8px;">Jump to Biggest Gap</button>
       </div>
       <div class="controls">
-        <label for="tSlider" style="font-size:0.88rem;color:var(--muted);">Slice value <code>t = x + y</code>:</label>
+        <label for="tSlider" style="font-size:0.88rem;color:var(--muted);">Slice value <code>s = x + y</code>:</label>
         <input type="range" id="tSlider" min="0" max="1000" value="500" style="flex:1;min-width:220px;" oninput="drawCantor()" />
         <span id="tValLabel" style="font-family:ui-monospace,monospace;font-weight:700;min-width:74px;">—</span>
         <span id="hitBadge" class="badge hit">—</span>
@@ -385,10 +391,10 @@ SPECTRUM_HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="metric"><div class="label">Sumset Coverage</div><div class="val" id="cCov">—</div></div>
             <div class="metric"><div class="label">Open Gaps Detected</div><div class="val" id="cGaps">—</div></div>
             <div class="metric"><div class="label">Squares Hit by Ray</div><div class="val" id="cHits">—</div></div>
-            <div class="metric"><div class="label">Exact Range [2m_N, 2M_N]</div><div class="val" id="cBounds">—</div></div>
+            <div class="metric"><div class="label">Exact Range &amp; Span</div><div class="val" id="cBounds">—</div></div>
           </div>
           <div class="so-what">
-            <strong>Hall's 1947 Insight:</strong> Drag the slider for <strong>N = 2</strong> and watch the 45&deg; line slip cleanly between squares (<em>GAP!</em>). Switch to <strong>N = 4</strong> and sweep the entire slider from end to end—no matter where you place <code>t</code>, the diagonal <em>always</em> hits squares of <code>K(4) &times; K(4)</code>. That geometric overlap is why Hall's Ray is a solid continuum!
+            <strong>Newhouse Thickness &amp; Hall's 1947 Insight:</strong> Drag the slider for <strong>N = 2</strong> and watch the 45&deg; line escape cleanly through empty corridors (<em>GAP!</em>). For <strong>N = 3</strong>, the span exceeds 1 (<code>1.055</code>), yet the dust is slightly too thin so 11 thin corridors still slip through. Switch to <strong>N = 4</strong>: every vertical gap is caught by adjacent horizontal bridges, giving <strong>0 gaps</strong> and <strong>span 1.243 &gt; 1</strong>—guaranteeing Hall's Ray!
           </div>
         </div>
       </div>
@@ -802,7 +808,7 @@ function drawCantor() {
   document.getElementById('cCov').textContent = cd.coverage.toFixed(2) + '%';
   document.getElementById('cGaps').textContent = String(cd.gaps.length);
   document.getElementById('cHits').textContent = String(hits);
-  document.getElementById('cBounds').textContent = `[${loS.toFixed(3)}, ${hiS.toFixed(3)}]`;
+  document.getElementById('cBounds').textContent = `[${loS.toFixed(3)}, ${hiS.toFixed(3)}] (span ${(hiS - loS).toFixed(3)})`;
 }
 
 window.addEventListener('resize', () => {

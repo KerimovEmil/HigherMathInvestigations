@@ -482,14 +482,14 @@ def make_fig_03_full_lagrange_spectrum(out_path: Path) -> None:
 
 def make_fig_04_cantor_sum_geometry(out_path: Path) -> None:
     configs = [
-        (2, 5, AMBER, "N = 2: $K(2) + K(2)$\n(Persistent Gaps -> Cantor Dust)"),
-        (3, 4, VIOLET, "N = 3: $K(3) + K(3)$\n(Transition -> Near-Complete Coverage)"),
-        (4, 3, EMERALD, "N = 4: $K(4) + K(4)$\n(Hall's Theorem -> 100% Solid Interval!)"),
+        (2, 5, AMBER, "N = 2: $K(2) \\times K(2)$\n(Digits $\\{1, 2\\}$: Thin Dust & Wide Corridors)"),
+        (3, 4, VIOLET, "N = 3: $K(3) \\times K(3)$\n(Digits $\\{1, 2, 3\\}$: Span $> 1$, Still Slightly Too Thin)"),
+        (4, 3, EMERALD, "N = 4: $K(4) \\times K(4)$\n(Digits $\\{1, 2, 3, 4\\}$: Hall's Theorem — Zero Gaps!)"),
     ]
 
-    fig = plt.figure(figsize=(17.5, 8.6))
+    fig = plt.figure(figsize=(18.0, 9.6))
     fig.patch.set_facecolor(BG)
-    gs = fig.add_gridspec(2, 3, height_ratios=[3.2, 1.0], hspace=0.28, wspace=0.22)
+    gs = fig.add_gridspec(2, 3, height_ratios=[3.2, 1.05], hspace=0.30, wspace=0.22)
 
     for col_idx, (N, depth, color, title) in enumerate(configs):
         info = cantor_sumset_intervals(N, depth)
@@ -497,6 +497,7 @@ def make_fig_04_cantor_sum_geometry(out_path: Path) -> None:
         merged = info["sumset_intervals"]
         gaps = info["gaps"]
         lo_sum, hi_sum = info["bounds"]
+        span = hi_sum - lo_sum
 
         ax2d = fig.add_subplot(gs[0, col_idx])
         ax1d = fig.add_subplot(gs[1, col_idx])
@@ -516,26 +517,25 @@ def make_fig_04_cantor_sum_geometry(out_path: Path) -> None:
         ax2d.set_xlim(lo_c - pad, hi_c + pad)
         ax2d.set_ylim(lo_c - pad, hi_c + pad)
         ax2d.set_aspect("equal", adjustable="box")
-        ax2d.set_xlabel("$x \\in K(" + str(N) + ")$ (forward tail frac.)", fontsize=9.8)
+        ax2d.set_xlabel("$x = [0; a_{i+1}, a_{i+2}, \\dots] \\in K(" + str(N) + ")$ (future tail)", fontsize=9.5)
         if col_idx == 0:
-            ax2d.set_ylabel("$y \\in K(" + str(N) + ")$ (reversed prefix)", fontsize=9.8)
-        ax2d.set_title(title, fontsize=11.5, fontweight="bold", pad=8)
+            ax2d.set_ylabel("$y = [0; a_{i-1}, a_{i-2}, \\dots] \\in K(" + str(N) + ")$ (past tail)", fontsize=9.5)
+        ax2d.set_title(title, fontsize=11.2, fontweight="bold", pad=8)
         ax2d.grid(True, alpha=0.35)
 
-        # Draw a few 45-degree projection lines x + y = t
+        # Draw 45-degree projection line x + y = s
         xs_line = np.linspace(lo_c - pad, hi_c + pad, 200)
         if gaps:
-            # Pick the largest gap midpoint and show a coral ray shooting cleanly through!
             biggest_gap = max(gaps, key=lambda g: g[1] - g[0])
             t_gap = 0.5 * (biggest_gap[0] + biggest_gap[1])
-            ax2d.plot(xs_line, t_gap - xs_line, color=CORAL, ls="--", lw=1.8, label=f"Gap ray $x+y={t_gap:.3f}$")
-            ax2d.legend(loc="upper right", fontsize=8.5, framealpha=0.9)
+            ax2d.plot(xs_line, t_gap - xs_line, color=CORAL, ls="--", lw=1.9, label=f"Escaping gap ray $x+y={t_gap:.3f}$")
+            ax2d.legend(loc="upper right", fontsize=8.4, framealpha=0.92)
         else:
             t_mid = 0.5 * (lo_sum + hi_sum)
-            ax2d.plot(xs_line, t_mid - xs_line, color=CYAN, ls="--", lw=1.6, label=f"Every ray $x+y=t$ hits!")
-            ax2d.legend(loc="upper right", fontsize=8.5, framealpha=0.9)
+            ax2d.plot(xs_line, t_mid - xs_line, color=CYAN, ls="--", lw=1.8, label="Every $45^\\circ$ ray $x+y=s$ hits dust!")
+            ax2d.legend(loc="upper right", fontsize=8.4, framealpha=0.92)
 
-        # --- Bottom 1D Sumset Strip K(N) + K(N) ---
+        # --- Bottom 1D Sumset Strip S_N = K(N) + K(N) ---
         for a, b in merged:
             ax1d.add_patch(Rectangle((a, 0.25), b - a, 0.5, facecolor=color, edgecolor="none", alpha=0.92))
         for ga, gb in gaps:
@@ -544,10 +544,11 @@ def make_fig_04_cantor_sum_geometry(out_path: Path) -> None:
         ax1d.set_xlim(lo_sum - 0.02, hi_sum + 0.02)
         ax1d.set_ylim(0.0, 1.05)
         ax1d.set_yticks([])
-        ax1d.set_xlabel("$t = x + y \\in K(" + str(N) + ") + K(" + str(N) + ")$", fontsize=9.8)
+        ax1d.set_xlabel(f"$s = x + y \\in S_{N} = K({N}) + K({N})$   (span $= {span:.3f}$)", fontsize=9.5)
         cov_pct = info["coverage_fraction"] * 100.0
-        status = f"Gaps: {info['num_gaps']}  |  Coverage: {cov_pct:.2f}%"
-        ax1d.set_title(status, fontsize=10, color=CORAL if info["num_gaps"] > 0 else EMERALD, fontweight="bold", pad=5)
+        span_note = "span < 1" if span < 1.0 else "span > 1"
+        status = f"Gaps: {info['num_gaps']}  |  Coverage: {cov_pct:.2f}%  |  {span_note}"
+        ax1d.set_title(status, fontsize=9.8, color=CORAL if info["num_gaps"] > 0 else EMERALD, fontweight="bold", pad=5)
         ax1d.grid(True, axis="x", alpha=0.4)
 
     fig.suptitle(
@@ -556,16 +557,29 @@ def make_fig_04_cantor_sum_geometry(out_path: Path) -> None:
         fontweight="bold",
         y=0.975,
     )
+    # Explicit mathematical definition banner right under the title
     fig.text(
         0.5,
-        0.014,
-        "So-what: Perron's formula adds two Cantor-set numbers $x + y$. For $N=2$, $45^\\circ$ rays slip cleanly between squares (creating gaps in $\\mathcal{L}$); by $N=4$, squares are thick enough to block every ray—forming a solid continuum!",
+        0.918,
+        "Gauss–Cantor Set:  $K(N) = \\{[0; a_1, a_2, \\dots] \\in [0,1] : 1 \\leq a_i \\leq N\\}$    |    "
+        "Perron Cut:  $\\lambda_0 = a_0 + x + y$   ($x, y \\in K(N)$)    |    "
+        "$t \\in \\mathcal{L}$ $\\Leftrightarrow$ diagonal $x + y = t - a_0$ hits $K(N) \\times K(N)$",
+        ha="center",
+        va="center",
+        fontsize=10.3,
+        color=TEXT,
+        bbox=dict(boxstyle="round,pad=0.45", fc="#172033", ec=CYAN, lw=1.1),
+    )
+    fig.text(
+        0.5,
+        0.015,
+        "Hall's Tiling Mechanism: When $S_4 = K(4)+K(4)$ is a solid interval of span $1.243 \\geq 1$ (0 gaps), integer shifts $\\bigcup_{a_0 \\geq 5} (a_0 + S_4)$ overlap seamlessly with no gaps left—creating Hall's Ray $[c, \\infty)$!",
         ha="center",
         fontsize=10,
         color=MUTED,
         style="italic",
     )
-    plt.subplots_adjust(left=0.05, right=0.97, top=0.89, bottom=0.09)
+    plt.subplots_adjust(left=0.05, right=0.97, top=0.84, bottom=0.09)
     fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
