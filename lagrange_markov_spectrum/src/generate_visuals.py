@@ -366,7 +366,19 @@ def make_fig_03_full_lagrange_spectrum(out_path: Path) -> None:
     ax_main.vlines(markov_Ls, 3.15, 3.85, color=GOLD, lw=1.1, alpha=0.9, label="Markov staircase ($L < 3$, exact)")
     ax_main.vlines(vals_by_max[2], 2.15, 2.85, color=AMBER, lw=0.45, alpha=0.55, label="Alphabet $\\{1, 2\\}$ (period $\\leq 14$)")
     ax_main.vlines(vals_by_max[3], 1.15, 1.85, color=VIOLET, lw=0.35, alpha=0.45, label="Alphabet $\\{1, 2, 3\\}$ (period $\\leq 9$)")
-    ax_main.vlines(vals_by_max[4], 0.15, 0.85, color=EMERALD, lw=0.35, alpha=0.40, label="Alphabet $\\{1, 2, 3, 4\\}$ (period $\\leq 7$)")
+    # Solid continuum base for Hall's Ray [F, 5.25] on the max a_i = 4 band
+    ax_main.add_patch(
+        Rectangle(
+            (FREIMAN_CONSTANT, 0.15),
+            5.25 - FREIMAN_CONSTANT,
+            0.70,
+            facecolor=EMERALD,
+            edgecolor="none",
+            alpha=0.52,
+            zorder=1,
+        )
+    )
+    ax_main.vlines(vals_by_max[4], 0.15, 0.85, color="#34D399", lw=0.35, alpha=0.55, zorder=2, label="Alphabet $\\{1, 2, 3, 4\\}$ (period $\\leq 7$)")
 
     # Key vertical markers
     landmarks = [
@@ -387,7 +399,7 @@ def make_fig_03_full_lagrange_spectrum(out_path: Path) -> None:
     ax_main.set_yticklabels(["$\\max a_i = 4$", "$\\max a_i = 3$", "$\\max a_i \\leq 2$", "Markov ($<3$)"], fontsize=9.5)
     ax_main.set_xlabel("Lagrange number $L(\\alpha)$", fontsize=10.5)
     ax_main.set_title(
-        f"Computed Full Lagrange Spectrum $\\mathcal{{L}} \\cap [\\sqrt{{5}}, 5.2]$  ({len(vals_all):,} distinct computed points)",
+        f"Computed Full Lagrange Spectrum $\\mathcal{{L}} \\cap [\\sqrt{{5}}, 5.2]$  ({len(vals_all):,} periodic points + solid Hall's Ray $[F, \\infty)$)",
         fontsize=13,
         fontweight="bold",
         pad=14,
@@ -397,19 +409,51 @@ def make_fig_03_full_lagrange_spectrum(out_path: Path) -> None:
     # Regime labels
     ax_main.text(2.58, 0.35, "DISCRETE\nMARKOV\nSTAIRCASE", color=GOLD, fontsize=8.5, ha="center", fontweight="bold", alpha=0.9)
     ax_main.text(3.78, 3.55, "FRACTAL TRANSITION ZONE $[3, F]$", color=VIOLET, fontsize=9.5, ha="center", fontweight="bold")
-    ax_main.text(4.88, 3.55, "HALL'S RAY $[F, \\infty)$", color=EMERALD, fontsize=9.5, ha="center", fontweight="bold")
+    ax_main.text(4.88, 3.45, "HALL'S RAY $[F, \\infty)$\n(100% Solid Continuum)", color=EMERALD, fontsize=9.2, ha="center", fontweight="bold")
 
     # --- Row 2: Three Zoomed Insets on Real Gaps ---
     zoom_specs = [
         (ax_z1, 3.00, 3.35, "Zoom A: Early Cantor Dust $[3.00, 3.35]$", AMBER),
         (ax_z2, 3.40, 3.70, "Zoom B: $\\sqrt{12} \\to \\sqrt{13}$ Transition", VIOLET),
-        (ax_z3, 4.35, 4.65, "Zoom C: Closing Gaps at Freiman's $F$", EMERALD),
+        (ax_z3, 4.35, 4.65, "Zoom C: Last Gaps Closing Into Solid Hall's Ray $[F, \\infty)$", EMERALD),
     ]
     for ax_z, lo, hi, title, col in zoom_specs:
         sub = vals_all[(vals_all >= lo) & (vals_all <= hi)]
-        ax_z.vlines(sub, 0.1, 0.9, color=col, lw=0.75, alpha=0.78)
-        # Highlight top 3 largest gaps in this window
-        gaps = find_spectrum_gaps(sub, low=lo, high=hi, min_gap=0.004)[:3]
+        if lo <= FREIMAN_CONSTANT <= hi:
+            # Render solid continuum for [F, hi] so finite-period ticks don't look like gaps
+            ax_z.add_patch(
+                Rectangle(
+                    (FREIMAN_CONSTANT, 0.1),
+                    hi - FREIMAN_CONSTANT,
+                    0.8,
+                    facecolor=EMERALD,
+                    edgecolor="none",
+                    alpha=0.68,
+                    zorder=1,
+                )
+            )
+            sub_left = sub[sub < FREIMAN_CONSTANT]
+            sub_right = sub[sub >= FREIMAN_CONSTANT]
+            ax_z.vlines(sub_left, 0.1, 0.9, color=col, lw=0.75, alpha=0.82, zorder=2)
+            ax_z.vlines(sub_right, 0.1, 0.9, color="#A7F3D0", lw=0.55, alpha=0.55, zorder=2)
+            # Only highlight real gaps strictly below Freiman's constant F
+            gaps = find_spectrum_gaps(sub_left, low=lo, high=FREIMAN_CONSTANT, min_gap=0.004)[:3]
+            ax_z.text(
+                0.5 * (FREIMAN_CONSTANT + hi),
+                0.50,
+                "SOLID CONTINUUM\n$[F, \\infty)$\n(0 gaps; ticks = period $\\leq 7$)",
+                color="#06281E",
+                fontsize=7.8,
+                fontweight="bold",
+                ha="center",
+                va="center",
+                zorder=4,
+                bbox=dict(boxstyle="round,pad=0.3", fc="#6EE7B7", ec=EMERALD, alpha=0.92, lw=1.0),
+            )
+        else:
+            ax_z.vlines(sub, 0.1, 0.9, color=col, lw=0.75, alpha=0.78)
+            gaps = find_spectrum_gaps(sub, low=lo, high=hi, min_gap=0.004)[:3]
+
         for ga, gb, gw in gaps:
             ax_z.axvspan(ga, gb, color=CORAL, alpha=0.18)
             if gw >= 0.012:
@@ -430,8 +474,8 @@ def make_fig_03_full_lagrange_spectrum(out_path: Path) -> None:
             ax_z.axvline(math.sqrt(13), color=CYAN, ls="--", lw=1.2)
             ax_z.text(math.sqrt(13) + 0.004, 0.05, "$\\sqrt{13}$", color=CYAN, fontsize=8.5, ha="left")
         if lo <= FREIMAN_CONSTANT <= hi:
-            ax_z.axvline(FREIMAN_CONSTANT, color=EMERALD, ls="--", lw=1.5)
-            ax_z.text(FREIMAN_CONSTANT + 0.005, 0.05, "$F$", color=EMERALD, fontsize=9.5, fontweight="bold")
+            ax_z.axvline(FREIMAN_CONSTANT, color="#A7F3D0", ls="--", lw=1.8, zorder=5)
+            ax_z.text(FREIMAN_CONSTANT - 0.005, 0.04, "$F$", color=EMERALD, fontsize=9.5, ha="right", fontweight="bold")
         ax_z.set_xlim(lo, hi)
         ax_z.set_ylim(0, 1.05)
         ax_z.set_yticks([])

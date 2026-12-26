@@ -477,6 +477,14 @@ function drawSpectrum() {
     ctx.beginPath(); ctx.moveTo(padL, padT + i * bandH); ctx.lineTo(w - padR, padT + i * bandH); ctx.stroke();
   }
 
+  // Solid continuum base for Hall's Ray [F, inf) on the max a_i = 4 band
+  const xF = Math.max(padL, xOf(DATA.freiman));
+  const xEnd = w - padR;
+  if (xEnd > xF) {
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+    ctx.fillRect(xF, padT + 3 * bandH + 8, xEnd - xF, bandH - 16);
+  }
+
   // Draw ticks
   for (const pt of allPts) {
     if (pt.v < viewMin || pt.v > viewMax) continue;
